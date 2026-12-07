@@ -1,54 +1,24 @@
-"use client";
+import type { Metadata } from "next";
+import { isGoogleLoginAvailable } from "@/lib/google-oauth";
+import { privatePageMetadata } from "@/lib/seo";
+import RegisterForm from "./RegisterForm";
 
-import Link from "next/link";
-import { useActionState } from "react";
-import { registerAction, type ActionState } from "@/app/actions/auth";
+// نسخه ۳.۵ — این صفحه قبلاً هیچ متایی نداشت؛ یعنی عنوان و توضیحِ صفحه‌ی اصلی
+// را ارث می‌برد و قابل ایندکس بود (یکی از دلایل «Crawled – currently not
+// indexed» و محتوای تکراری).
+export const metadata: Metadata = privatePageMetadata(
+  "ساخت حساب کاربری",
+  "ثبت‌نام در ZeNOxWeb با شماره موبایل؛ پیگیری سفارش، قرارداد و تیکت‌های پشتیبانی در یک پنل.",
+);
 
-const initial: ActionState = { ok: false, message: "" };
+// مثل /login: فعال‌بودن دکمه‌ی گوگل از تنظیمات پنل می‌آید و باید هر درخواست
+// تازه خوانده شود (افزودن/حذف کلید بدون ری‌استارت اثر کند).
+export const dynamic = "force-dynamic";
 
-export default function RegisterPage() {
-  const [state, action, pending] = useActionState(registerAction, initial);
+type SearchParams = Promise<{ ref?: string }>;
 
-  return (
-    <div className="mx-auto max-w-md">
-      <form action={action} className="glass card space-y-4 p-8">
-        <h1 className="text-xl font-black text-slate-900">ساخت حساب کاربری</h1>
-        <p className="text-xs leading-6 text-slate-600">
-          پس از ثبت‌نام باید شماره موبایل و ایمیل خود را تایید کنید.
-        </p>
-
-        <div>
-          <label className="label">نام و نام خانوادگی</label>
-          <input name="name" className="input" required />
-        </div>
-        <div>
-          <label className="label">شماره موبایل</label>
-          <input name="phone" className="input" placeholder="09121234567" required />
-        </div>
-        <div>
-          <label className="label">ایمیل</label>
-          <input name="email" type="email" className="input" required />
-        </div>
-        <div>
-          <label className="label">رمز عبور (حداقل ۸ کاراکتر)</label>
-          <input name="password" type="password" className="input" required />
-        </div>
-
-        {state.message && (
-          <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">{state.message}</p>
-        )}
-
-        <button type="submit" disabled={pending} className="btn btn-primary w-full">
-          {pending ? "در حال ثبت..." : "ثبت‌نام"}
-        </button>
-
-        <p className="text-center text-xs text-slate-600">
-          حساب دارید؟{" "}
-          <Link href="/login" className="font-bold text-indigo-700">
-            وارد شوید
-          </Link>
-        </p>
-      </form>
-    </div>
-  );
+export default async function RegisterPage({ searchParams }: { searchParams: SearchParams }) {
+  const { ref } = await searchParams;
+  // ثبت‌نام یک‌کلیکی با گوگل فقط وقتی کلیدهای OAuth تنظیم شده باشند.
+  return <RegisterForm referralCode={ref ?? ""} googleEnabled={await isGoogleLoginAvailable()} />;
 }

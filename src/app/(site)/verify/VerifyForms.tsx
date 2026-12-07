@@ -23,12 +23,12 @@ export function VerifyCard({
     <div className="glass card space-y-4 p-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-bold text-slate-800">{title}</h2>
-          <p className="text-xs text-slate-500">{target}</p>
+          <h2 className="text-sm font-bold text-[var(--text-primary)]">{title}</h2>
+          <p className="text-xs text-[var(--text-tertiary)]">{target}</p>
         </div>
         <span
           className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-            verified ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
+            verified ? "bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300"
           }`}
         >
           {verified ? "تایید شده" : "تایید نشده"}
@@ -47,13 +47,10 @@ export function VerifyCard({
           {sendState.message && (
             <p
               className={`rounded-xl px-3 py-2 text-xs ${
-                sendState.ok ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
+                sendState.ok ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300"
               }`}
             >
               {sendState.message}
-              {sendState.devCode && (
-                <span className="block font-bold">کد تست: {sendState.devCode}</span>
-              )}
             </p>
           )}
 
@@ -68,7 +65,7 @@ export function VerifyCard({
           {verifyState.message && (
             <p
               className={`rounded-xl px-3 py-2 text-xs ${
-                verifyState.ok ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
+                verifyState.ok ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300"
               }`}
             >
               {verifyState.message}

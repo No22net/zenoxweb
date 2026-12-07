@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { replyTicketAction, type SupportActionState } from "@/app/actions/support";
+import { replyTicketAction } from "@/app/actions/support";
 
 export default function TicketReplyForm({ ticketId }: { ticketId: string }) {
   const [state, formAction, pending] = useActionState(replyTicketAction, { ok: false, message: "" });
@@ -18,7 +18,7 @@ export default function TicketReplyForm({ ticketId }: { ticketId: string }) {
         />
       </div>
       {state.message && (
-        <p className={`rounded-xl px-3 py-2 text-xs ${state.ok ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
+        <p className={`rounded-xl px-3 py-2 text-xs ${state.ok ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300"}`}>
           {state.message}
         </p>
       )}

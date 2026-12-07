@@ -1,21 +1,15 @@
-import { getSettings, parseBlocks } from "@/lib/settings";
-import BlockEditor from "./BlockEditor";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminHomepagePage() {
-  const settings = await getSettings();
-  const blocks = parseBlocks(settings.homepageBlocks);
-
-  return (
-    <div className="space-y-4">
-      <div className="glass card p-6">
-        <h1 className="text-xl font-black text-slate-900">صفحه‌ساز صفحه اصلی</h1>
-        <p className="mt-1 text-xs leading-6 text-slate-600">
-          ترتیب، نمایش و محتوای هر بخش از صفحه اصلی را بدون تغییر کد ویرایش کنید.
-        </p>
-      </div>
-      <BlockEditor initial={blocks} />
-    </div>
-  );
+/**
+ * v1.3.3: صفحه‌ساز صفحه اصلی به داخل «تنظیمات سایت» ادغام شد
+ * (src/app/admin/settings/page.tsx — بخش «صفحه‌ساز صفحه اصلی»).
+ *
+ * این مسیر قبلاً ویرایشگر مستقل بود؛ به‌خاطر باگ گزارش‌شده («تغییرات صفحه
+ * اصلی اعمال نمی‌شود») و پراکندگی UI، به تنظیمات منتقل و این‌جا فقط
+ * ریدایرکت می‌شود تا لینک‌های قدیمی نشکنند.
+ */
+export default function AdminHomepagePage() {
+  redirect("/admin/settings#homepage-section");
 }

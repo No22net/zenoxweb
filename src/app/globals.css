@@ -1,8 +1,242 @@
 @import "tailwindcss";
 
+/* =============================================================================
+   ZeNOxWeb — طراحی «ادیتوریال استودیویی»
+   -----------------------------------------------------------------------------
+   اصول این سیستم (عمداً متفاوت با پوسته‌های تکراری):
+   ۱. پس‌زمینه «کاغذی» گرم، متن جوهری، اکسنت نیلیِ تخت — بدون هیچ گرادیانی.
+   ۲. به‌جای شیشه‌ای (glassmorphism): خطوط مویی (hairline) و سطوح تخت.
+   ۳. تایپوگرافی: استعداد (variable) برای نمایش/تیترها، وزیرمتن برای بدنه،
+      Inter برای لاتین. همه سلف‌هاست در public/fonts (سازگار با CSP).
+   ۴. تم تاریک «جوهری» با همان منطق data-theme قبلی — toggle موجود کار می‌کند.
+   ۵. کلاس‌های compat (glass, surface-*, btn, input, ...) حفظ شده‌اند تا
+      پنل ادمین/CRM و صفحات کاربری بدون تغییر منطق، خودکار با پوسته جدید
+      هماهنگ شوند.
+============================================================================= */
+
+/* ---------- فونت‌ها ---------- */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Inter-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/Inter-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/Inter-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Vazirmatn-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/Vazirmatn-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/Vazirmatn-Bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url("/fonts/Vazirmatn-Black.woff2") format("woff2");
+}
+/* استعداد — فونت نمایشی فارسی (variable: وزن ۱۰۰ تا ۹۰۰) */
+@font-face {
+  font-family: "Estedad";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/Estedad-VF.woff2") format("woff2-variations");
+}
+
+/* Tailwind v4: dark: بر اساس data-theme دستی (نه prefers-color-scheme) */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ---------- توکن‌ها: روشن (کاغذ) ---------- */
 :root {
   --brand: #4f46e5;
-  --brand-2: #06b6d4;
+  --brand-ink: #4338ca;
+  --brand-soft: rgba(79, 70, 229, 0.08);
+
+  --bg-base: #faf9f6;
+  --bg-raised: #ffffff;
+  --bg-sunken: #f3f1ec;
+
+  --text-primary: #141416;
+  --text-secondary: #4d4d52;
+  /* نسخه ۳.۵ — دسترس‌پذیری: #7b7b82 کنتراست ۳٫۹۹:۱ با پس‌زمینه‌ی کاغذی داشت
+     (زیر حد ۴٫۵ برای متن کوچک). #696970 همان حس «خاکستری کم‌رنگ» را دارد ولی
+     ۵٫۱۷:۱ می‌دهد. این تنها تغییر بصری ناگزیر برای عبور از WCAG AA است. */
+  --text-tertiary: #696970;
+  --text-invert: #faf9f6;
+
+  --border-strong: rgba(20, 20, 22, 0.16);
+  --border-subtle: rgba(20, 20, 22, 0.1);
+  --border-subtle-soft: rgba(20, 20, 22, 0.07);
+
+  --shadow-1: 0 1px 2px rgba(20, 20, 22, 0.05);
+  --shadow-2: 0 10px 32px -18px rgba(20, 20, 22, 0.22);
+
+  /* compat با پوسته قبلی — پنل‌ها از این متغیرها استفاده می‌کنند */
+  --glass-bg: #ffffff;
+  --glass-border: rgba(20, 20, 22, 0.1);
+  --glass-shadow: rgba(20, 20, 22, 0.2);
+  --glass-soft-bg: rgba(20, 20, 22, 0.025);
+  --glass-soft-border: rgba(20, 20, 22, 0.07);
+
+  --surface-1: #ffffff;
+  --surface-2: #f3f1ec;
+  --surface-hover: #faf9f6;
+
+  --input-bg: #ffffff;
+  --input-border: rgba(20, 20, 22, 0.16);
+
+  --btn-ghost-bg: transparent;
+  --btn-ghost-border: rgba(20, 20, 22, 0.18);
+  --btn-ghost-hover-bg: rgba(20, 20, 22, 0.05);
+}
+
+/* ---------- توکن‌ها: تاریک (جوهری) ---------- */
+[data-theme="dark"] {
+  --brand: #8b85f4;
+  --brand-ink: #a5a0f7;
+  --brand-soft: rgba(139, 133, 244, 0.1);
+
+  --bg-base: #101013;
+  --bg-raised: #17171b;
+  --bg-sunken: #0c0c0e;
+
+  --text-primary: #f2f1ee;
+  --text-secondary: #a3a3ab;
+  /* نسخه ۳.۵ — در تم تاریک ۴٫۳۳:۱ بود؛ #8a8a93 حالا ۵٫۵۹:۱ است. */
+  --text-tertiary: #8a8a93;
+  --text-invert: #101013;
+
+  --border-strong: rgba(242, 241, 238, 0.16);
+  --border-subtle: rgba(242, 241, 238, 0.1);
+  --border-subtle-soft: rgba(242, 241, 238, 0.07);
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 10px 32px -18px rgba(0, 0, 0, 0.6);
+
+  --glass-bg: #17171b;
+  --glass-border: rgba(242, 241, 238, 0.1);
+  --glass-shadow: rgba(0, 0, 0, 0.5);
+  --glass-soft-bg: rgba(242, 241, 238, 0.03);
+  --glass-soft-border: rgba(242, 241, 238, 0.07);
+
+  --surface-1: #17171b;
+  --surface-2: #1e1e24;
+  --surface-hover: #202027;
+
+  --input-bg: #17171b;
+  --input-border: rgba(242, 241, 238, 0.16);
+
+  --btn-ghost-bg: transparent;
+  --btn-ghost-border: rgba(242, 241, 238, 0.18);
+  --btn-ghost-hover-bg: rgba(242, 241, 238, 0.06);
+}
+
+/* Material Symbols — فونت آیکون‌ها سلف‌هاست شد (public/fonts) تا آیکون‌ها
+   بدون وابستگی به fonts.googleapis.com (که در ایران کند/مسدود است) همیشه لود
+   شوند و یک درخواست رندر-بلاک‌کننده خارجی از <head> حذف شود.
+
+   نکته: چون subset همان GSUB ligature ها را دارد، تایپ نام آیکون («add_task»)
+   مثل قبل به شکل تبدیل می‌شود؛ فقط تعداد گلیف‌ها محدود است.
+
+   بازتولید subset (اگر آیکون جدیدی اضافه شد):
+     python scripts/subset-icons.py — نام‌ها را از کد جمع می‌کند و دوباره
+     می‌سازد. آیکون‌های پنل که در subset نیستند از فونت کامل fallback می‌گیرند. */
+@font-face {
+  /* نسخه ۳.۶ — subset ~۵۵KB (به‌جای ۱٫۳۸MB): فقط ۱۷۳ آیکونی که واقعاً در کد
+     استفاده می‌شوند. با preload در مسیر بحرانی می‌نشیند و ~۱٫۳۴MB از بودجه‌ی
+     شبکه‌ی اولین بازدید را آزاد می‌کند (بزرگ‌ترین عامل کندی LCP بود).
+     بازتولید: `python scripts/subset-icons.py` */
+  font-family: "Material Symbols Subset";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  /* نسخه ۳.۶ — توکن ?v= برای cache-busting عمدی است.
+     فایل‌های public با کش ۳۰ روزه سرو می‌شوند؛ وقتی مجموعه‌ی آیکون‌ها عوض
+     شود (مثلاً افزودن آیکون تازه) همان آدرس قبلی در مرورگر می‌ماند و آیکون
+     تازه به‌صورت متن خام («light_mode») دیده می‌شد. با عوض‌کردن این توکن،
+     فونت تازه در همان بازدید اول دانلود می‌شود.
+     مقدار باید با همان توکن در preload فایل src/app/layout.tsx یکی باشد. */
+  src: url("/fonts/MaterialSymbolsRounded-subset.woff2?v=4.0") format("woff2");
+}
+@font-face {
+  /* fallback کامل — عمداً preload نمی‌شود. فقط آیکون‌هایی که در subset نیستند
+     (انتخاب دلخواه مالک از پنل) با کلاس `.material-symbols--full` این فایل را
+     می‌گیرند؛ حالت عادی سایت هیچ هزینه‌ای از این فونت نمی‌پردازد. */
+  font-family: "Material Symbols Rounded";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("/fonts/MaterialSymbolsRounded.woff2") format("woff2");
+}
+
+/* ── لایه‌ی کامپوننت (نسخه ۲.۸.۲ — اصلاح این کلاس‌ها داخل لایه است) ──
+   چرا: `@import "tailwindcss"` لایه‌های theme/base/components/utilities را
+   می‌سازد و CSS خامِ بدون-لایه طبق قانون کَسکِد **همیشه** بر CSS لایه‌بندی‌شده
+   غلبه می‌کند. یعنی `.btn { display: inline-flex }` می‌برد و کلاس `hidden`
+   (که یک utility لایه‌ی utilities است) هرگز اعمال نمی‌شود — عملاً
+   `hidden md:inline-flex` روی دکمه‌های نوبار بی‌اثر بود و دکمه‌ی
+   «مشاوره رایگان» در عرض ۳۶۰ هم دیده می‌شد و نوبار می‌ریخت.
+   با بردن کلاس‌ها به `@layer components` (که قبل از utilities اعلام شده)
+   توابع Tailwind دوباره بر آن‌ها غلبه می‌کنند و رفتار مورد انتظار برمی‌گردد. */
+@layer components {
+  .material-symbols {
+    font-family: "Material Symbols Subset", "Material Symbols Rounded", sans-serif;
+    font-weight: normal;
+    font-style: normal;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings:
+      "FILL" 0,
+      "wght" 400,
+      "GRAD" 0,
+      "opsz" 24;
+  }
+
+  /* نسخه ۳.۶ — آیکون‌های خارج از subset (نام دلخواه انتخاب‌شده در پنل):
+     فونت کامل اول این خانواده می‌آید تا glyph واقعی رندر شود. چرا لازم است؟
+     subset حروف a-z را دارد؛ اگر آیکون در subset نباشد و این کلاس اعمال نشود،
+     مرورگر نام را به‌صورت متن خام (“battery_alert”) نشان می‌دهد و هیچ fallback
+     خودکاری رخ نمی‌دهد. این فایل ۱.۳MB است ولی فقط صفحه‌ای که چنین آیکونی دارد
+     دانلودش می‌کند. */
+  .material-symbols--full {
+    font-family: "Material Symbols Rounded", "Material Symbols Subset", sans-serif;
+  }
 }
 
 html,
@@ -12,106 +246,270 @@ body {
 }
 
 body {
-  font-family: Vazirmatn, "Segoe UI", system-ui, -apple-system, sans-serif;
-  background:
-    radial-gradient(1100px 600px at 85% -10%, rgba(99, 102, 241, 0.18), transparent 60%),
-    radial-gradient(900px 500px at 5% 0%, rgba(6, 182, 212, 0.16), transparent 55%),
-    linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
-  background-attachment: fixed;
-  color: #0f172a;
+  font-family: Inter, Vazirmatn, "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: var(--bg-base);
+  color: var(--text-primary);
   min-height: 100vh;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+::selection {
+  background: var(--brand);
+  color: var(--text-invert);
+}
+
+/* فونت نمایشی — تیترهای درشت با استعداد و کشیدگی فشرده‌ی حرفه‌ای */
+.display {
+  font-family: Estedad, Vazirmatn, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+/* اعداد درشت آماری */
+.stat-number {
+  font-family: Estedad, Vazirmatn, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* لیبل کوچک بالای تیترها (ابرو) — با شماره سکشن */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--brand);
+}
+.eyebrow::before {
+  content: "";
+  display: inline-block;
+  width: 1.75rem;
+  height: 2px;
+  background: var(--brand);
+}
+
+/* خط مویی افقی */
+.hairline {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  margin: 0;
+}
+
+/* ---------- لایه‌های سطح (compat + جدید) ---------- */
+/* .glass قبلاً شیشه‌ای بود؛ حالا سطح تخت با خط مویی — اسم عوض نمی‌شود
+   تا ده‌ها کامپوننت پنل ادمین/CRM نشکنند. */
 .glass {
-  background: rgba(255, 255, 255, 0.62);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  box-shadow: 0 10px 40px -18px rgba(15, 23, 42, 0.28);
+  background: var(--bg-raised);
+  border: 1px solid var(--border-subtle);
+  box-shadow: none;
 }
 
 .glass-soft {
-  background: rgba(255, 255, 255, 0.45);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: var(--glass-soft-bg);
+  border: 1px solid var(--border-subtle-soft);
 }
 
+.card {
+  border-radius: 0.5rem;
+}
+
+.surface-1 {
+  background: var(--surface-1);
+  color: var(--text-primary);
+}
+
+.surface-2 {
+  background: var(--surface-2);
+}
+
+.text-heading {
+  color: var(--text-primary);
+}
+
+.text-body {
+  color: var(--text-secondary);
+}
+
+.text-muted {
+  color: var(--text-tertiary);
+}
+
+.border-default {
+  border-color: var(--border-subtle);
+}
+
+/* برند — تخت، بدون گرادیان */
 .brand-gradient {
-  background: linear-gradient(120deg, var(--brand), var(--brand-2));
+  background: var(--brand);
 }
 
 .brand-text {
-  background: linear-gradient(120deg, #4f46e5, #0891b2);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--brand);
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0.9rem;
-  padding: 0.65rem 1.1rem;
-  font-weight: 600;
-  font-size: 0.9rem;
-  transition: all 0.18s ease;
-  cursor: pointer;
+@layer components {
+  /* ---------- دکمه‌ها ---------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.25rem;
+    padding: 0.65rem 1.15rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.16s ease;
+    cursor: pointer;
+    border: 1px solid transparent;
+    /* نسخه ۲.۲.۰ — ریسپانسیو: دکمه‌های بلند (مثل «مشاوره رایگان») در عرض‌های
+       خیلی کم نباید به هم بریزند؛ max-width و متن ناقص‌شدنی (ellipsis) آن‌ها
+       را در ردیف‌های فشرده مثل هدر موبایل کنترل می‌کند. */
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ---------- ریسپانسیو موبایل (نسخه ۲.۲.۰ — نسخه ۲.۸.۳ داخل لایه) ----------
+     عرض < 380px: فشرده‌سازی دکمه‌های داخل صفحه تا در گوشی‌های کوچک بدون
+     سرریز رندر شوند. این قاعده عمداً *پیش از* `.btn-nav` می‌آید تا مقیاس
+     فشرده‌ی نوبار (که بعد از آن تعریف شده) برنده باشد و دکمه‌های هدر دوباره
+     بزرگ نشوند — قبلاً همین قاعده‌ی بدون-لایه بر `btn-nav` غلبه می‌کرد. */
+  @media (max-width: 379px) {
+    .btn {
+      padding: 0.5rem 0.8rem;
+      font-size: 0.82rem;
+    }
+  }
+
+  .btn-primary {
+    background: var(--text-primary);
+    color: var(--text-invert);
+    border-color: var(--text-primary);
+  }
+
+  .btn-primary:hover {
+    background: var(--brand);
+    border-color: var(--brand);
+  }
+
+  .btn-ghost {
+    background: var(--btn-ghost-bg);
+    border-color: var(--btn-ghost-border);
+    color: var(--text-primary);
+  }
+
+  .btn-ghost:hover {
+    background: var(--btn-ghost-hover-bg);
+    border-color: var(--text-primary);
+  }
+
+  /* دکمه اکستنت درشت CTA */
+  .btn-accent {
+    background: var(--brand);
+    color: var(--text-invert);
+    border-color: var(--brand);
+  }
+
+  .btn-accent:hover {
+    background: var(--brand-ink);
+    border-color: var(--brand-ink);
+  }
+
+  /* ---------- دکمه‌ی فشرده (هدر / نوبار / تولبار) ----------
+     نسخه ۲.۸.۳: مقیاس کوچک‌تر برای ردیف‌های فشرده. `padding: .65rem 1.15rem`
+     و `font-size: .9rem` برای CTAهای داخل صفحه درست است ولی داخل نوبار
+     (که هم‌رده‌ی لوگو + ۵ لینک + دو دکمه است) فضای افقی را می‌بلعد و در
+     عرض‌های ۷۶۸ تا ۱۰۲۳ نوار می‌ریزد. اینجا یک مقیاس فشرده تعریف
+     می‌شود تا هدر هم‌ارتفاع و هم‌وزن دیده شود. */
+  .btn-nav {
+    padding: 0.3rem 0.6rem;
+    min-height: 1.9rem;
+    font-size: 0.78rem;
+    line-height: 1.15;
+    gap: 0.35rem;
+  }
+  /* آیکون-تنها (مثل تعویض تم) — هم‌ارتفاع دکمه‌های متنی کنارش */
+  .btn-nav-icon {
+    padding: 0.2rem 0.45rem;
+    min-height: 1.9rem;
+    gap: 0;
+    /* نسخه ۳.۵ — ناحیه‌ی لمسی ۴۴×۴۴ بدون بزرگ‌شدن جدی ظاهر دکمه:
+       پسوند نامرئی وسط دکمه می‌نشیند. overflow پیش‌فرض .btn آن را می‌برد. */
+    position: relative;
+    overflow: visible;
+  }
+  .btn-nav-icon::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+  @media (min-width: 640px) {
+    .btn-nav {
+      padding: 0.35rem 0.75rem;
+      min-height: 2.05rem;
+      font-size: 0.8125rem;
+    }
+    .btn-nav-icon {
+      padding: 0.25rem 0.5rem;
+      min-height: 2.05rem;
+    }
+  }
 }
 
-.btn-primary {
-  background: linear-gradient(120deg, #4f46e5, #0891b2);
-  color: #fff;
-  box-shadow: 0 12px 30px -12px rgba(79, 70, 229, 0.7);
-}
-
-.btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 16px 34px -12px rgba(79, 70, 229, 0.8);
-}
-
-.btn-ghost {
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  color: #1e293b;
-}
-
-.btn-ghost:hover {
-  background: #fff;
-}
-
+/* ---------- فرم‌ها ---------- */
 .input {
   width: 100%;
-  border-radius: 0.8rem;
-  border: 1px solid rgba(148, 163, 184, 0.45);
-  background: rgba(255, 255, 255, 0.85);
+  border-radius: 0.25rem;
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
   padding: 0.6rem 0.85rem;
   font-size: 0.9rem;
   outline: none;
+  color: var(--text-primary);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .input:focus {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+
+/* ── ورودی دارای آیکون/دکمه‌ی کنار ────────────────────────────────────────
+   نسخه ۳.۵ — باگ واقعی: `.input` پدینگ را «بدون لایه» ست می‌کند و طبق قانون
+   کَسکِد بر کلاس‌های لایه‌بندی‌شده‌ی Tailwind (`pr-10`/`pl-11`) اولویت دارد؛
+   نتیجه این بود که آیکون جست‌وجو و دکمه‌ی نمایش رمز روی متن ورودی می‌افتادند.
+   این کلاس‌ها عمداً بعد از `.input` و بدون لایه تعریف شده‌اند تا واقعاً اعمال
+   شوند. سایت RTL است؛ آیکون شروع (search) سمت راست و دکمه سمت چپ می‌نشیند. */
+.input-icon-start {
+  padding-right: 2.5rem;
+}
+
+.input-icon-end {
+  padding-left: 2.75rem;
 }
 
 .label {
   display: block;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #334155;
+  color: var(--text-secondary);
   margin-bottom: 0.35rem;
 }
 
-.card {
-  border-radius: 1.25rem;
-}
-
+/* ---------- جدول ---------- */
 table.data th {
   text-align: right;
   font-size: 0.75rem;
-  color: #475569;
+  color: var(--text-secondary);
   font-weight: 700;
   padding: 0.7rem;
 }
@@ -119,5 +517,1463 @@ table.data th {
 table.data td {
   padding: 0.7rem;
   font-size: 0.85rem;
-  border-top: 1px solid rgba(148, 163, 184, 0.25);
+  border-top: 1px solid var(--border-subtle-soft);
+  color: var(--text-primary);
+}
+
+/* ---------- جدول در موبایل: هر ردیف یک کارت ----------
+ * جدول‌های پنل با `table-cards` علامت خورده‌اند و هر `<td>` برچسب ستونش را در
+ * `data-label` دارد. زیر ۷۶۸px سرستون‌ها پنهان می‌شوند، ردیف یک کارت می‌شود و
+ * هر سلول «برچسب + مقدار» را روی دو ستون نشان می‌دهد — به‌جای اسکرول افقی.
+ * سلول‌های بدون برچسب (ستون عملیات، `colSpan` پیام خالی) تمام‌عرض می‌مانند.
+ */
+@media (max-width: 47.99rem) {
+  table.table-cards {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  table.table-cards thead {
+    display: none;
+  }
+
+  table.table-cards tbody {
+    display: block;
+  }
+
+  table.table-cards > tbody > tr {
+    display: block;
+    padding: 0.35rem 0.9rem 0.55rem;
+    border: 1px solid var(--border-subtle-soft);
+    border-radius: 1rem;
+    background: var(--glass-soft-bg);
+  }
+
+  table.table-cards > tbody > tr + tr {
+    margin-top: 0.65rem;
+  }
+
+  /* ردیف تک‌سلولی (پیام «موردی نیست») کارت داخل کارت نشود */
+  table.table-cards > tbody > tr:has(> td[colspan]:only-child) {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    margin-top: 0;
+  }
+
+  table.table-cards > tbody > tr:has(> td[colspan]:only-child) > td {
+    padding: 0.5rem 0;
+  }
+
+  table.table-cards > tbody > tr > td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(4.5rem, 6.5rem) minmax(0, 1fr);
+    gap: 0.15rem 0.75rem;
+    align-items: baseline;
+    /* بج و لینک به اندازه‌ی محتوای خودشان بمانند، نه تمام عرض ستون */
+    justify-items: start;
+    padding: 0.4rem 0;
+    border-top: 0;
+    white-space: normal;
+  }
+
+  table.table-cards > tbody > tr > td[data-label] + td[data-label] {
+    border-top: 1px dashed var(--border-subtle-soft);
+  }
+
+  table.table-cards > tbody > tr > td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.9;
+    color: var(--text-tertiary);
+  }
+
+  /* مقدارها راست‌چین و قابل شکستن، حتی داخل لینک/بج */
+  table.table-cards > tbody > tr > td[data-label] > * {
+    min-width: 0;
+  }
+
+  /* ستون عملیات و ردیف‌های تمام‌عرض */
+  table.table-cards > tbody > tr > td:not([data-label]) {
+    display: block;
+    padding: 0.25rem 0 0.35rem;
+    border-top: 0;
+  }
+
+  /* اگر سلولِ بدون برچسب خودش flex است (ردیف دکمه‌ها)، چیدمانش حفظ شود */
+  table.table-cards > tbody > tr > td:not([data-label]).flex {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  table.table-cards > tbody > tr > td:empty {
+    display: none;
+  }
+}
+
+/* ---------- لینک ادیتوریال: زیرخطِ کشیده‌شونده ---------- */
+.u-link {
+  position: relative;
+  text-decoration: none;
+}
+.u-link::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  height: 1.5px;
+  width: 100%;
+  background: var(--brand);
+  transform: scaleX(0);
+  transform-origin: left; /* در RTL: از چپ به راست محو می‌شود */
+  transition: transform 0.25s ease;
+}
+.u-link:hover::after,
+.u-link[data-active="true"]::after {
+  transform: scaleX(1);
+  transform-origin: right;
+}
+
+/* فلش لینک — با hover کمی به جلو می‌رود (میکرو-اینتراکشن) */
+.arrow-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  color: var(--brand);
+  transition: color 0.15s ease;
+}
+.arrow-link .material-symbols {
+  transition: transform 0.2s ease;
+}
+.arrow-link:hover .material-symbols {
+  transform: translateX(-4px); /* RTL: فلش رو به چپ */
+}
+.arrow-link:hover {
+  color: var(--brand-ink);
+}
+
+/* ---------- تایم‌لاین عمودی مراحل ---------- */
+.step-line {
+  position: relative;
+}
+.step-line::before {
+  content: "";
+  position: absolute;
+  top: 2.25rem;
+  right: 1.0625rem;
+  bottom: -1.5rem;
+  width: 1px;
+  background: var(--border-subtle);
+}
+.step-line:last-child::before {
+  display: none;
+}
+
+/* ---------- تیکر زیر هیرو (زیرنویس تلویزیونی) — CSS خالص ---------- */
+.marquee {
+  overflow: hidden;
+  direction: ltr; /* جهت حرکت مستقل از rtl صفحه: چپ به راست */
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+.marquee-track {
+  display: flex;
+  gap: 3rem;
+  width: max-content;
+  animation: marquee 32s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  /* محتوای تیکر دو بار رندر می‌شود؛ یک چرخه کامل دقیقا یک نسخه کامل را
+     جابجا میکند => حلقه بی‌درز. حرکت به سمت راست: ورود از لبه چپ. */
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+/* حالت کاهش حرکت — بدون اسکریپت اضطراری؛ فقط ترجیح سیستم کاربر */
+@media (prefers-reduced-motion: reduce) {
+  html:not(.motion-escape) .marquee-track {
+    animation: none;
+  }
+}
+
+/* ---------- ورود صفحه (فاز ۲.۰.۳ — رفع «نوبار سریع، محتوا دیر») ----------
+   فید CSS خالص برای ورود محتوای صفحه؛ بدون هیچ JS ای در اولین paint اجرا
+   می‌شود. */
+/* نسخه ۲.۸ — فقط opacity، بدون transform.
+   دلیل فنی: هر transformی روی <main> (شامل translate/rotate/scale) عنصر را
+   containing blockِ فرزندان position:fixed می‌کند. موون ورودی «از طرح تا ساخت»
+   حالا مستقیم در HTML سرور رندر می‌شود و باید fixed باشد تا کل صفحه را بپوشاند؛
+   اگر main اینجا transform می‌داشت، لایه به عرض خود main (max-w-6xl) قفل
+   می‌شد و در ۲۸۰میلی‌ثانیه‌ی اول جابه‌جا دیده می‌شد. انیمیشنِ جابه‌جایی حذف
+   نشده — همان کلاس rv روی فرزندان آن را با ۱۸px انجام می‌دهد؛ این فقط از
+   حرکتِ دوباره جلوگیری می‌کند. */
+@keyframes pt-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.pt-fade {
+  animation: pt-fade-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not(.motion-escape) .pt-fade {
+    animation: none;
+  }
+}
+
+/* ---------- ورود محتوا (نسخه ۲.۳ — CSS-first) ----------
+   Reveal/Stagger دیگر کتابخانه‌ی motion ندارند؛ فقط یک IntersectionObserver
+   سبک (primitives.tsx) کلاس rv-in را اضافه می‌کند. اصل مهم: حالت پنهان
+   فقط وقتی اعمال می‌شود که JS واقعاً در حال اجراست (html.js-ready)؛
+   بدون JS یا با باندل دیر، همه‌چیز فوراً نمایان است — محتوای اولیه هرگز
+   پشت انیمیشن قفل نمی‌ماند. */
+@keyframes rv-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+html.js-ready .rv {
+  animation: rv-fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-play-state: paused;
+}
+html.js-ready .rv.rv-in {
+  animation-play-state: running;
+}
+/* تاخیرهای پلکانی — فقط کلاس‌های پرکاربرد (۱۰٪ گام) */
+html.js-ready .rv.rv-delay-8 { animation-delay: 0.08s; }
+html.js-ready .rv.rv-delay-10 { animation-delay: 0.1s; }
+html.js-ready .rv.rv-delay-50 { animation-delay: 0.5s; }
+html.js-ready .rv.rv-delay-60 { animation-delay: 0.6s; }
+html.js-ready .rv.rv-delay-70 { animation-delay: 0.7s; }
+html.js-ready .rv.rv-delay-80 { animation-delay: 0.8s; }
+/* Stagger: فرزندان مستقیم با تاخیر پشت‌سرهم (۷ گام ۸۰ms — برای گریدها کافی است) */
+html.js-ready .rv-stagger > * {
+  animation: rv-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-play-state: paused;
+}
+html.js-ready .rv-stagger.rv-in > * {
+  animation-play-state: running;
+}
+html.js-ready .rv-stagger.rv-in > *:nth-child(1) { animation-delay: 0s; }
+html.js-ready .rv-stagger.rv-in > *:nth-child(2) { animation-delay: 0.08s; }
+html.js-ready .rv-stagger.rv-in > *:nth-child(3) { animation-delay: 0.16s; }
+html.js-ready .rv-stagger.rv-in > *:nth-child(4) { animation-delay: 0.24s; }
+html.js-ready .rv-stagger.rv-in > *:nth-child(5) { animation-delay: 0.32s; }
+html.js-ready .rv-stagger.rv-in > *:nth-child(6) { animation-delay: 0.4s; }
+html.js-ready .rv-stagger.rv-in > *:nth-child(7) { animation-delay: 0.48s; }
+html.js-ready .rv-stagger.rv-in > *:nth-child(n + 8) { animation-delay: 0.56s; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.motion-escape) .rv,
+  html:not(.motion-escape) .rv-stagger > * {
+    animation: none;
+  }
+}
+
+/* فید سوییچ نمونه‌کار هیرو — هر تغییر key با این کلاس از نو انیمیت می‌شود */
+/* نسخه ۳.۲ — انیمیشن hero-slide حذف شد. اسلایدهای هیرو حالا همیشه در DOM
+   می‌مانند و با transition-opacity عوض می‌شوند؛ کلاس انیمیشنی قبلی با
+   fill-mode:both روی opacity هر اسلاید می‌نشست و با cross-fade جدید تضاد
+   می‌ساخت (و باعث می‌شد اسلایدهای غیرفعال هم دیده شوند). */
+
+/* ورود ویجت چت (نسخه ۲.۳ — CSS به‌جای motion) */
+@keyframes chat-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.chat-pop {
+  animation: chat-pop-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not(.motion-escape) .chat-pop {
+    animation: none;
+  }
+}
+
+/* ---------- کرسر سفارشی (فقط پوینتر دقیق) ----------
+   نسخه ۲.۳: transform به‌صورت کامل از JS می‌آید (translate + scale)؛
+   translate(-50%,-50%) قدیمی حذف شد چون مرکزچین‌بودن حالا با آفست منفی
+   خود width/height در JS جایگزین شده (نقطه ۸px، حلقه ۳۴px). */
+@media (pointer: fine) {
+  .cursor-dot {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 9999;
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 -4px;
+    border-radius: 9999px;
+    background: var(--brand);
+    pointer-events: none;
+  }
+  .cursor-ring {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 9998;
+    width: 34px;
+    height: 34px;
+    margin: -17px 0 0 -17px;
+    border-radius: 9999px;
+    border: 1px solid var(--brand);
+    opacity: 0.4;
+    pointer-events: none;
+  }
+}
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .cursor-dot,
+  .cursor-ring {
+    display: none;
+  }
+}
+
+/* ---------- نوار پیشرفت اسکرول ---------- */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  right: 0; /* RTL: از راست پر می‌شود */
+  height: 2px;
+  background: var(--brand);
+  z-index: 60;
+  transform-origin: right;
+  will-change: transform;
+}
+
+/* ---------- اسکلت لودینگ (فاز ۲.۰.۳) ----------
+   کاملاً CSS خالص — بدون JS. در prefers-reduced-motion ثابت می‌ماند. */
+/* نسخه ۳.۵ — shimmer با transform به‌جای background-position:
+   انیمیت‌کردن background-position هر فریم روی CPU/main-thread انجام می‌شود
+   (همان «non-composited animation» لایت‌هاوس)، در حالی که transform روی
+   کامپوزیتور اجرا می‌شود. ظاهر موج کاملاً یکسان است. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--border-subtle);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--border-strong) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not(.motion-escape) .skeleton {
+    animation: none;
+  }
+}
+
+/* ---------- ظریف‌کاری‌ها ---------- */
+.hover-lift {
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.hover-lift:hover {
+  transform: translateY(-4px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-2);
+}
+
+.img-zoom {
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.group:hover .img-zoom {
+  transform: scale(1.04);
+}
+
+/* ---------- «برداشتن آرشیو از میز نور» (نسخه ۲.۸) ----------
+   همان زبان بصری موون ورودی، این‌بار روی کاورهای گرید نمونه‌کارها: کارت کمی
+   بزرگ‌تر و با یک چرخش بسیار ملایم از حالت صاف درمی‌آید (مثل برداشتن یک تکه
+   کاغذ از روی میز) و سایه‌اش عمق پیدا می‌کند.
+   فقط روی اشاره‌گر دقیق (ماوس) — لمس گوشی نباید صفحه را جابه‌جا کند. */
+@media (pointer: fine) {
+  .lt-lift {
+    transition:
+      transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.32s ease,
+      border-color 0.32s ease;
+  }
+  .lt-lift:hover {
+    transform: translateY(-6px) scale(1.012) rotate(-0.5deg);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-2);
+  }
+  .lt-lift:hover .img-zoom {
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lt-lift,
+  .lt-lift:hover {
+    transform: none;
+  }
+  .lt-lift:hover .img-zoom {
+    transform: none;
+  }
+}
+
+/* فاصله‌گذاری سکشن‌های ادیتوریال */
+.section {
+  padding-top: 4.5rem;
+  padding-bottom: 4.5rem;
+}
+@media (min-width: 768px) {
+  .section {
+    padding-top: 6rem;
+    padding-bottom: 6rem;
+  }
+}
+
+/* =============================================================================
+   موون ورودی «از طرح تا ساخت» (نسخه ۲.۸) — StudioBuildIntro
+   -----------------------------------------------------------------------------
+   ایده: انیمیشن *درباره‌ی* سایت نیست، خودش یک سایت را می‌سازد.
+     ۱) لوگو وسط بوم می‌آید و «می‌کوبد»؛ یک حلقه‌ی مویی یک‌بار دورش موج می‌زند.
+     ۲) لوگو به جای لوگوی نوارِ وایرفریم پرواز می‌کند و خط‌های نقشه خط‌به‌خط
+        کشیده می‌شوند (stroke-dashoffset نرمال‌شده با pathLength="1").
+     ۳) محتوای واقعی هیرو داخل وایرفریم می‌نشیند و بلوک‌های خالی محو می‌شوند.
+     ۴) کل صحنه روی ماکاپ هیرو داک و محو می‌شود؛ پایانش همان هیروی واقعی است.
+
+   ── چرا نسخه ۲.۸ کاملاً CSS است و در HTML سرور می‌نشیند ──
+   نسخه ۲.۹ با useState(false)+useEffect mount می‌شد؛ یعنی تا هیدریشن اصلاً در
+   HTML نبود. نتیجه: هیرو اول paint می‌شد و بعد لایه رویش می‌افتاد — همان
+   «اول یک‌مقدار لود، بعد موون» که کاربر گزارش کرده بود. حالا کامپوننت یک Server
+   Component است و لایه در اولین paint حاضر می‌شود:
+     - صفر جاوااسکریپت در مسیر رندر (تایم‌لاین کامل با @keyframes)؛
+     - خودش محو می‌شود (sb-layer/sb-gone) و عنصر را از جریان رندر خارج می‌کند؛
+     - بدون JS هم کامل اجرا می‌شود (فقط مختصات دقیق داک به مقدار پیش‌فرض
+       وسط‌صفحه می‌افتد).
+   اسکریپت داک اختیاری و کوچک است (SplashDockScript در page.tsx) و تنها کارش
+   اندازه‌گیری [data-hero-stage] و نوشتن --dock-x/--dock-y است.
+
+   ── خاموشی بدون فلاش ──
+   اسکریپت بلاک‌کننده‌ی head (public/theme-init.js) قبل از هر paint، در صورت
+   prefers-reduced-motion یا کول‌داون ۱۰ دقیقه‌ای، صفت data-sb-off را روی
+   <html> می‌گذارد. یعنی غیب‌شدن لایه در همان فریم اول اتفاق می‌افتد، نه بعد از
+   اینکه یک‌بار نمایش داده شود.
+
+   ── چرا کارت موبایل عمودی است ──
+   نسخه ۲.۹ روی همه‌ی صفحه‌ها نسبت 16/9 داشت. روی گوشی ۳۹۰px کارت ۳۵۹×۲۰۲
+   می‌شد و ستون متنی (۵۶٪ عرض، بازه‌ی top:21%→bottom:7%) فقط ۱۴۶px ارتفاع داشت
+   در حالی که محتوا (عنوان + زیرعنوان + ۵ خدمت) حدود ۲۳۷px می‌خواست ⇒ سرریز
+   حدود ۹۰px و متن بیرون‌زده از کارت. راه‌حل سه‌لایه:
+     ۱) زیر ۷۶۸px کارت 3/4 **عمودی** است و وایرفریم مخصوص خودش را دارد؛
+     ۲) container-type: inline-size + واحد cqw ⇒ تایپوگرافی دقیقاً با کارت
+        هم‌مقیاس می‌شود و در هیچ عرضی نمی‌تواند از کادر بیرون بزند؛
+     ۳) overflow:hidden روی stage/body به‌عنوان شبکه‌ی ایمنی.
+
+   ── زمان‌بندی (کل = ۱.۶ ثانیه، عمداً جمع‌تر از ۲.۸ ثانیه‌ی قبل) ──
+     0.00s  لایه محو می‌شود + لوگو می‌کوبد (sb-stamp) و حلقه موج می‌زند
+     0.30s  لوگو به جای لوگو در نوار نقشه پرواز می‌کند (sb-fly)
+     0.26s+ نقشه خط‌به‌خط کشیده می‌شود (sb-draw؛ تاخیر هر خط در JSX)
+     0.72s  محو شدن بلوک‌های خالی نقشه (sb-draw-fade)
+     0.78s  نشستن عنوان واقعی (پاک‌کننده‌ی راست‌به‌چپ)
+     0.88s  زیرعنوان
+     0.95s+ پنج خدمت، گام ۷۰ms (تاخیر در JSX)
+     1.25s  داک روی ماکاپ هیرو + محو شدن کل لایه (پایان ~1.60s)
+
+   ── راست‌به‌چپ ──
+   سایت همیشه <html dir="rtl"> است. کادرهای نقشه در مختصات SVG از سمت راست شروع
+   می‌شوند (ستون متن) و ماکاپ‌ها سمت چپ — یعنی همان چیدمان دو ستونی هیرو.
+   ========================================================================== */
+
+/* ── نسخه ۳.۱ — «فقط یک‌بار در هر تب» ────────────────────────────────────
+   پیش‌فرض: لایه در هیچ شرایطی رندر نمی‌شود. تنها اسکریپت ضدفلاش head است
+   که در اولین ورود هر تب صفت data-intro="on" را (پیش از اولین paint) روی
+   <html> می‌گذارد و بعد از پایان تایم‌لاین برداشته می‌شود.
+   چرا برعکس قبلی؟ قبلاً لایه پیش‌فرض دیده می‌شد و با data-sb-off خاموش
+   می‌شد؛ با ناوبری SPA کامپوننت دوباره mount می‌شد و چون اسکریپت head دوباره
+   اجرا نمی‌شد، انیمیشن هر بار پخش می‌شد. الان هر mountی که صفت فعال نداشته
+   باشد، بی‌صدا و بدون هیچ paint پنهان است. */
+html:not([data-intro="on"]) .sb-layer {
+  display: none;
+}
+
+/* نمایش صریح — فقط وقتی گیت inline داخل خود صفحه (StudioBuildIntro) صفت را
+   قبل از اولین paint ست کرده باشد. این گیت عمداً داخل HTML است، نه در
+   theme-init.js؛ وگرنه نسخه‌ی کش‌شده‌ی CDN می‌توانست موشن را کامل خاموش کند. */
+html[data-intro="on"] .sb-layer {
+  display: grid;
+}
+
+.sb-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--bg-base);
+  /* کلیک از لایه رد می‌شود تا کاربر حس قفل‌شدن صفحه نگیرد. */
+  pointer-events: none;
+  animation:
+    sb-layer calc(1.6s * var(--sb-k, 0.625)) linear both,
+    sb-gone 0s linear calc(1.6s * var(--sb-k, 0.625)) both;
+}
+
+/* صفر: محو شدن لایه روی زمینه — ۸۸٪: پایان داک و محو شدن کل صحنه */
+@keyframes sb-layer {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* بعد از پایان تایم‌لاین عنصر کاملاً از رندر خارج می‌شود (visibility پایدار
+   با fill-mode both) — نه هزینه‌ی paint دارد، نه رخداد قابل کلیک. */
+@keyframes sb-gone {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* ── ضرب ۱: ضربه‌ی لوگو ────────────────────────────────────────────────
+   لوگو فرزندِ خودِ .sb-stage است و پروازش کاملاً با cqw حساب می‌شود:
+     مقصد = وسطِ .sb-slot  −  وسطِ کارت
+   با این کار هیچ اندازه‌گیری DOM لازم نیست. (نسخه‌ی قبل مختصات را از JS
+   می‌گرفت، اما اسکریپت در جریان parse اجرا می‌شود و آن‌موقع layout هنوز
+   حساب نشده — همه‌چیز صفر اندازه برمی‌گشت و لوگو به گوشه‌ی صفحه می‌پرید.)
+   چون .sb-layer وسط‌چین است، وسطِ کارت دقیقاً وسطِ صفحه است. */
+.sb-logo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3.4rem;
+  height: 3.4rem;
+  margin: -1.7rem 0 0 -1.7rem;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+  /* موبایل (کارت 4:5): وسط جای لوگو = ۸۳٫۳۵cqw از چپ، ۸٫۳۴cqw از بالا */
+  --slot-dx: 33.35cqw;
+  --slot-dy: -54.16cqw;
+  animation: sb-fly calc(0.45s * var(--sb-k, 0.625)) cubic-bezier(0.22, 1, 0.36, 1)
+    calc(0.3s * var(--sb-k, 0.625)) both;
+}
+
+@media (min-width: 768px) {
+  /* دسکتاپ (کارت 16:9): وسط جای لوگو = ۹۱٫۷۵cqw از چپ، ۵cqw از بالا */
+  .sb-logo {
+    --slot-dx: 41.75cqw;
+    --slot-dy: -23.13cqw;
+  }
+}
+
+@keyframes sb-fly {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(var(--slot-dx), var(--slot-dy)) scale(0.3);
+  }
+}
+
+.sb-logo-img {
+  width: 3.4rem;
+  height: 3.4rem;
+  object-fit: contain;
+  animation: sb-stamp calc(0.42s * var(--sb-k, 0.625)) cubic-bezier(0.2, 1.25, 0.4, 1) both;
+}
+
+/* ضربه: از ۱٫۳۵ با یک نشستِ فنری کوچک می‌آید */
+@keyframes sb-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* حلقه‌ی موییِ ضربه — یک‌بار موج می‌زند و محو می‌شود */
+.sb-ring {
+  position: absolute;
+  inset: -0.7rem;
+  border: 1px solid var(--brand);
+  border-radius: 9999px;
+  opacity: 0;
+  animation: sb-ring calc(0.55s * var(--sb-k, 0.625)) ease-out calc(0.06s * var(--sb-k, 0.625)) both;
+}
+
+@keyframes sb-ring {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+/* ── ضرب ۲ و ۳: وایرفریم و محتوا ───────────────────────────────────── */
+.sb-stage {
+  position: relative;
+  /* ارتفاع را هم محدود می‌کنیم تا در گوشی‌ی افقی از صفحه بیرون نزند:
+     عرض = کمینه‌ی (۹۰٪ عرض، ۲۶rem، ۷۰svh × 4/5). svh ارتفاع امن صفحه است. */
+  width: min(90vw, 26rem, calc(70vh * 4 / 5));
+  width: min(90vw, 26rem, calc(70svh * 4 / 5));
+  aspect-ratio: 4 / 5;
+  /* ظرف اندازه‌گیری: واحد cqw در فرزندان یعنی «درصد عرض کارت». */
+  container-type: inline-size;
+  overflow: hidden;
+  transform-origin: center center;
+  /* فقط همین یک عنصر واقعاً با transform جابه‌جا/مقیاس می‌شود؛ will-change
+     محدود به همان است تا لایه‌سازی بی‌مورد در کل صفحه ساخته نشود. */
+  will-change: transform;
+  animation: sb-dock calc(0.35s * var(--sb-k, 0.625)) cubic-bezier(0.45, 0, 0.2, 1)
+    calc(1.25s * var(--sb-k, 0.625)) both;
+}
+
+@media (min-width: 768px) {
+  .sb-stage {
+    width: min(84vw, 50rem, calc(76vh * 16 / 9));
+    width: min(84vw, 50rem, calc(76svh * 16 / 9));
+    aspect-ratio: 16 / 9;
+  }
+}
+
+/* داک: جمع شدن روی ماکاپ هیرو. مقادار پیش‌فرض = داک به مرکز صفحه، یعنی اگر
+   اسکریپت اجرا نشود هم پایان موون سالم و خوش‌ظاهر است. */
+@keyframes sb-dock {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(var(--dock-x, 0px), var(--dock-y, 0px), 0) scale(0.62);
+  }
+}
+
+.sb-wire {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* وایرفریم عمودی (موبایل) پیش‌فرض است؛ دسکتاپ به عریض سوییچ می‌کند. */
+.sb-wire-tall {
+  display: block;
+}
+.sb-wire-wide {
+  display: none;
+}
+@media (min-width: 768px) {
+  .sb-wire-tall {
+    display: none;
+  }
+  .sb-wire-wide {
+    display: block;
+  }
+}
+
+/* خط‌های نقشه: dash نرمال‌شده (pathLength="1" در JSX) */
+.sb-draw {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: sb-draw-line calc(0.4s * var(--sb-k, 0.625)) ease-out both;
+}
+
+@keyframes sb-draw-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.sb-draw-soft {
+  stroke: var(--border-subtle);
+}
+.sb-draw-accent {
+  stroke: var(--brand);
+}
+
+/* بلوک‌های خالی نقشه — وقتی متن واقعی می‌رسد محو می‌شوند */
+.sb-draw-fade {
+  animation: sb-draw-line calc(0.4s * var(--sb-k, 0.625)) ease-out both,
+    sb-fade-out calc(0.3s * var(--sb-k, 0.625)) ease-in calc(0.72s * var(--sb-k, 0.625)) both;
+}
+
+@keyframes sb-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* جای لوگو در نوار — فقط برای اندازه‌گیریِ هدف پرواز (بی‌استایل).
+   inset-inline-start = سمت راست در RTL؛ همان‌جا که کادر accent نقشه است. */
+.sb-slot {
+  position: absolute;
+  top: 4.8%;
+  inset-inline-start: 9.3%;
+  width: 14.7%;
+  aspect-ratio: 44 / 14;
+}
+@media (min-width: 768px) {
+  .sb-slot {
+    top: 5.33%;
+    inset-inline-start: 4.5%;
+    width: 7.5%;
+    aspect-ratio: 30 / 16;
+  }
+}
+
+/* محتوای واقعی: عنوان، زیرعنوان و پنج خدمت سایت.
+   inset-inline-start = ستون متن در سمت راستِ کارت (RTL) — دقیقاً روی بلوک‌های
+   placeholder نقشه. (inset-inline-end بودن، متن را می‌انداخت سمت چپ روی ماکاپ‌ها؛
+   این اشتباه در نسخه ۲.۹ هم بود.)
+   min-height:0 + overflow:hidden تضمین می‌کند حتی در بدترین متنِ مالک هم
+   چیزی از کارت بیرون نزند. */
+.sb-body {
+  position: absolute;
+  top: 15%;
+  bottom: 14%;
+  inset-inline-start: 8%;
+  width: 58%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sb-title {
+  /* اندازه‌ی متن نسبت به عرض کارت — با container query تضمین می‌شود در هر
+     عرضی متن داخل کادر بماند. */
+  font-size: clamp(11px, 5.4cqw, 22px);
+  line-height: 1.32;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  /* پاک‌کننده از راست (همان جهت خواندن فارسی) */
+  animation: sb-type calc(0.4s * var(--sb-k, 0.625)) cubic-bezier(0.22, 1, 0.36, 1)
+    calc(0.78s * var(--sb-k, 0.625)) both;
+}
+
+@keyframes sb-type {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.sb-sub {
+  font-size: clamp(8px, 3cqw, 12px);
+  line-height: 1.7;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  animation: sb-rise calc(0.36s * var(--sb-k, 0.625)) cubic-bezier(0.22, 1, 0.36, 1)
+    calc(0.88s * var(--sb-k, 0.625)) both;
+}
+
+@keyframes sb-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sb-services {
+  list-style: none;
+  margin: 0.1rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sb-svc {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: clamp(8px, 3.1cqw, 13px);
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-subtle-soft);
+  padding-bottom: 0.2em;
+  white-space: nowrap;
+  overflow: hidden;
+  animation: sb-svc-in calc(0.32s * var(--sb-k, 0.625)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sb-svc-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.sb-svc-num {
+  font-family: Estedad, Vazirmatn, sans-serif;
+  font-size: 0.85em;
+  font-weight: 700;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.sb-svc-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35em;
+  height: 1.35em;
+  flex: none;
+  border-radius: 0.3rem;
+  background: var(--brand-soft);
+  color: var(--brand);
+  overflow: hidden;
+}
+
+.sb-svc-icon .material-symbols {
+  font-size: 0.95em;
+}
+
+.sb-svc-icon img {
+  width: 70%;
+  height: 70%;
+  object-fit: contain;
+}
+
+.sb-svc-title {
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* دسکتاپ: وایرفریم عریض و متن‌های بزرگ‌تر (واحد cqw با کارت ۵۰rem مقیاس می‌شود). */
+@media (min-width: 768px) {
+  .sb-body {
+    top: 21%;
+    bottom: 7%;
+    inset-inline-start: 6%;
+    width: 56%;
+    gap: 0.55rem;
+  }
+  .sb-title {
+    font-size: clamp(16px, 2.6cqw, 30px);
+    line-height: 1.3;
+    -webkit-line-clamp: 2;
+  }
+  .sb-sub {
+    font-size: clamp(10px, 1.35cqw, 15px);
+    line-height: 1.75;
+    -webkit-line-clamp: 3;
+  }
+  .sb-services {
+    gap: 0.3rem;
+  }
+  .sb-svc {
+    gap: 0.4rem;
+    padding-bottom: 0.28rem;
+    font-size: clamp(10px, 1.2cqw, 13px);
+  }
+}
+
+/* شبکه‌ی ایمنی: در prefers-reduced-motion اسکریپت head لایه را کلاً پنهان
+   می‌کند؛ این فقط حالتی است که CSS بدون اسکریپت هم باید ساکت بماند. */
+@media (prefers-reduced-motion: reduce) {
+  .sb-layer {
+    display: none;
+  }
+  .sb-layer,
+  .sb-logo,
+  .sb-logo-img,
+  .sb-ring,
+  .sb-stage,
+  .sb-draw,
+  .sb-draw-fade,
+  .sb-title,
+  .sb-sub,
+  .sb-svc {
+    animation: none;
+  }
+  .sb-layer {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* =============================================================================
+   ریل موییِ سکشن‌ها (نسخه ۲.۸) — SectionRail
+   -----------------------------------------------------------------------------
+   یک خط عمودی مویی کنار صفحه که سکشن فعال را با اسکرول مشخص می‌کند.
+   - فقط دسکتاپ: در موبایل فضای افقی را بی‌دلیل می‌خورد و BottomNav هم هست.
+   - تا وقتی JS کامپوننت را mount نکرده، html.rail-ready وجود ندارد و ریل
+     پنهان است؛ بدون JS هیچ عنصر اضافه‌ای دیده نمی‌شود.
+   - position: fixed ⇒ هیچ اثری روی CLS ندارد.
+   ========================================================================== */
+.section-rail {
+  display: none;
+}
+@media (min-width: 1280px) {
+  html.rail-ready .section-rail {
+    display: flex;
+    position: fixed;
+    inset-inline-end: 1.25rem;
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column;
+    align-items: center;
+    gap: 0.65rem;
+    z-index: 30;
+    pointer-events: none;
+  }
+  /* خط مویی پس‌زمینه — کل ارتفاع مجموعه‌ی نقطه‌ها */
+  html.rail-ready .section-rail-line {
+    position: absolute;
+    inset-block: 0.4rem;
+    inset-inline-start: 50%;
+    width: 1px;
+    transform: translateX(-50%);
+    background: var(--border-subtle);
+  }
+  html.rail-ready .section-rail-dot {
+    position: relative;
+    display: block;
+    width: 5px;
+    height: 5px;
+    border-radius: 9999px;
+    background: var(--border-strong);
+    transition:
+      background-color 0.25s ease,
+      transform 0.25s ease;
+  }
+  /* سکشن فعال: نقطه بزرگ‌تر و نیلی — بدون نمایش متن تا فضای بصری شلوغ نشود */
+  html.rail-ready .section-rail-dot.is-active {
+    background: var(--brand);
+    transform: scale(1.9);
+  }
+}
+
+/* =============================================================================
+   موون لودینگ (نسخه ۲.۸) — «خط مویی + کشیدگی کارت»
+   -----------------------------------------------------------------------------
+   ۱) ld-line : خط مویی نیلی که با scaleX کشیده می‌شود (هم‌راستا با هویت
+      ادیتوریال سایت و با موونِ ورود صفحه‌ی اصلی).
+   ۲) ld-block: هر بلوک از پایین می‌نشیند و به ارتفاعش می‌رسد؛ ترتیب با
+      متغیر --ld-i کنترل می‌شود (همان ریتم stagger خود سایت).
+   هر دو کاملاً CSS هستند چون این کامپوننت حین ناوبری در فلش رندر می‌شود و
+   نباید هیچ باندلی لود کند.
+   ========================================================================== */
+.ld-line {
+  height: 1px;
+  width: 100%;
+  margin-bottom: 2rem;
+  transform-origin: right center;
+  background: linear-gradient(
+    to left,
+    var(--brand) 0%,
+    color-mix(in srgb, var(--brand) 45%, transparent) 55%,
+    transparent 100%
+  );
+  animation: ld-draw 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ld-draw {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+/* «کشیدگی» کارت: از وضعیت فشرده و کم‌ارتفاع به اندازه‌ی نهایی. فقط
+   transform/opacity است تا روی هر مرورگری ارزان بماند (بدون layout). */
+.ld-block {
+  transform-origin: bottom center;
+  animation: ld-settle 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--ld-i, 1) * 45ms);
+}
+
+@keyframes ld-settle {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scaleY(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-line,
+  .ld-block {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+
+/* کارت‌ها در موبایل: فقط واژه‌های بسیار بلند (URL/ایمیل) شکسته شوند.
+   نسخه ۴.۰.۲ — `anywhere` کلمات فارسی را وسط کلمه می‌شکست و متن CTA/کارت
+   به‌هم‌ریخته دیده می‌شد؛ `break-word` همان محافظت را بدون شکستن واژه‌های
+   معمولی می‌دهد. */
+@media (max-width: 640px) {
+  .card {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+}
+
+/* =============================================================================
+   سیستم موون مشترک سایت (نسخه ۲.۸)
+   -----------------------------------------------------------------------------
+   همه‌چیز CSS خالص است و در همین فایل کش‌شدنی می‌ماند؛ هیچ کتابخانه‌ی انیمیشنی
+   و هیچ باندل اضافه‌ای وجود ندارد. قاعده‌ی حاکم بر کل لایه:
+     - فقط transform / opacity / clip-path  ⇒ کار روی compositor، نه main thread؛
+     - هیچ انیمیشنی در مسیر رندرِ محتوای بالای صفحه‌ی اول نیست؛
+     - حالت پنهان فقط زیر html.js-ready ⇒ بدون JS همه‌چیز دیده می‌شود؛
+     - یک کلید killswitch در انتهای بلوک، همه را در reduced-motion ساکت می‌کند.
+   ========================================================================== */
+
+/* ---------- کارت ابزار/خدمت: بالا آمدن + درخشش مورب ----------
+   درخشش فقط با اشاره‌گر دقیق اجرا می‌شود؛ روی لمس، :hover می‌چسبد و یک بارِ
+   دائمی روی کارت می‌ماند که تجربه‌ی موبایل را خراب می‌کند. */
+@media (pointer: fine) {
+  .tool-card {
+    transition:
+      transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.3s ease,
+      box-shadow 0.3s ease;
+  }
+  .tool-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      105deg,
+      transparent 35%,
+      color-mix(in srgb, var(--brand) 9%, transparent) 50%,
+      transparent 65%
+    );
+    transform: translateX(-120%);
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tool-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--brand);
+    box-shadow: var(--shadow-2);
+  }
+  .tool-card:hover::after {
+    transform: translateX(120%);
+  }
+}
+
+/* ---------- نقطه‌ی وضعیت زنده (ابزارهای اکوسیستم) ----------
+   حس «همین حالا کار می‌کند» می‌دهد بدون هیچ درخواست شبکه‌ای. */
+.pulse-dot {
+  position: relative;
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--brand);
+}
+.pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--brand);
+  animation: pulse-dot 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes pulse-dot {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+
+/* ---------- تیتر سکشن: خط نیلی که همراهِ reveal کشیده می‌شود ----------
+   خط همیشه در جریان هست (فقط scaleX صفر) ⇒ هیچ پرشی در چیدمان رخ نمی‌دهد.
+   همه‌ی SectionHeadهای سایت از همین یک کلاس ارث می‌برند. */
+.sec-head {
+  position: relative;
+}
+.sec-head::after {
+  content: "";
+  display: block;
+  width: 2.75rem;
+  height: 2px;
+  margin-top: 0.55rem;
+  background: var(--brand);
+  transform: scaleX(0);
+  transform-origin: right;
+}
+html.js-ready .rv-in .sec-head::after {
+  transform: scaleX(1);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+}
+/* ریتم پلکانی روی شماره‌ی سکشن — مثل قلم طراحی که شماره را می‌نویسد */
+.sec-index {
+  display: inline-block;
+}
+html.js-ready .rv-in .sec-index {
+  animation: sec-index-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes sec-index-in {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ---------- درخشش دکمه‌ی اصلی ----------
+   یک ::after باریک که در hover یک‌بار از راست به چپ می‌گذرد. */
+@media (pointer: fine) {
+  .btn-shine {
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-shine::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+    transform: translateX(-220%) skewX(-18deg);
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .btn-shine:hover::after {
+    transform: translateX(320%) skewX(-18deg);
+  }
+}
+
+/* ---------- پرش رندر سکشن‌های پایین صفحه ----------
+   content-visibility یعنی مرورگر سکشن‌های خارج از دید را اصلاً رندر/لایه‌بندی
+   نمی‌کند. auto 600px یعنی اندازه‌ی قبلیِ واقعیِ هر سکشن نگه داشته و به‌عنوان
+   ارتفاع موقت استفاده می‌شود، پس اسکرول‌بار جهش نمی‌کند.
+   با @supports نگه‌داری می‌شود تا مرورگرهای قدیمی‌تر اصلاً چیزی تغییر نکنند. */
+@supports (content-visibility: auto) {
+  .section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 700px;
+  }
+}
+
+/* ---------- کلید killswitch کل لایه (آخرین قاعده، برنده بر همه) ----------
+   با html:not(.motion-escape) همان دریچه‌ی فرار قدیمی سایت حفظ می‌شود. */
+@media (prefers-reduced-motion: reduce) {
+  html:not(.motion-escape) .tool-card,
+  html:not(.motion-escape) .tool-card::after,
+  html:not(.motion-escape) .pulse-dot::after,
+  html:not(.motion-escape) .sec-index,
+  html:not(.motion-escape) .btn-shine::after {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+  html:not(.motion-escape) .sec-head::after {
+    transform: scaleX(1);
+    transition: none;
+  }
+}
+
+/* اسکرول‌بار ظریف */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+  border: 2px solid var(--bg-base);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* =============================================================================
+   لایه‌ی موشن تعاملی — نسخه ۳.۱
+   -----------------------------------------------------------------------------
+   سه چیز در این بخش اضافه می‌شود و همه‌شان «CSS-first» هستند (بدون هیچ کتابخانه
+   انیمیشن، بدون هیچ بایت اضافه به باندل):
+
+   ۱) ورود صفحه در ناوبری کلاینتی (RouteTransition): یک وارد‌شدن کوتاه و نرم
+      برای محتوای صفحه‌ی جدید. کلاس روی wrapper محتوا می‌نشیند و با هر تغییر
+      pathname یک‌بار اجرا می‌شود.
+   ۲) View Transition تم (ThemeToggle): در مرورگرهایی که از API بومی
+      `document.startViewTransition` پشتیبانی می‌کنند، عوض‌کردن روشن/تاریک با
+      یک cross-fade کوتاه انجام می‌شود — همان چیزی که چرخش ناگهانی تم را
+      «حرفه‌ای» می‌کند. در مرورگرهای بدون پشتیبانی، بدون هیچ تفاوتی کار می‌کند.
+   ۳) پارالاکس ملایم اسکرولی: عناصری که `data-parallax` دارند با اسکرول کمی
+      جابه‌جا می‌شوند (فقط transform → روی GPU). روی موبایل و در
+      prefers-reduced-motion کاملاً غیرفعال است.
+   ========================================================================== */
+
+/* ── ۱) ورود نرم محتوا در ناوبری بین صفحات ────────────────────────────────
+   چرا این‌جا و نه کل صفحه؟ چون اگر روی <body> بیفتد، هدر/فوتر ثابت هم دوباره
+   انیمیت می‌شوند و حس «پرش» می‌دهد. wrapper محتوا فقط.
+   مدت کوتاه (۳۲۰ms) انتخاب شده تا حس کندی ندهد. */
+/* نسخه ۳.۲ — انیمیشن ورود مسیر عمداً فقط opacity است (نه transform).
+   باگ واقعی: `transform: translateY(0)` با fill-mode:both یک containing block
+   دائمی روی والد می‌ساخت و لایه‌ی fixed موشن ورودی را به کادر <main> محدود
+   می‌کرد؛ نتیجه: لایه ۵۲۱۹px بلند می‌شد و استیج بیرون از viewport می‌افتاد.
+   اینجا هیچ transformی ننویس — وگرنه همان باگ برمی‌گردد. */
+@keyframes route-enter-keyframes {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.route-enter {
+  animation: route-enter-keyframes 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ── ۲) View Transition تم (روشن/تاریک) ────────────────────────────────────
+   کروم/سافاری/فایرفاکس جدید هنگام فراخوانی startViewTransition، یک اسنپ‌شات
+   از حالت قبل و بعد می‌گیرند؛ با تنظیم مدت/منحنیِ زیر، تم با یک محو کوتاه
+   عوض می‌شود (بدون هیچ لایه‌ی اضافه در DOM). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.24s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── ۳) پارالاکس (فقط با اسکریپت فعال می‌شود) ──────────────────────────────
+   `html[data-parallax-ready]` فقط وقتی ست می‌شود که اسکریپت واقعاً اجرا شده
+   باشد؛ پس بدون JS هیچ will-change/transform اضافه‌ای روی عناصر نمی‌نشیند. */
+html[data-parallax-ready] [data-parallax] {
+  will-change: transform;
+}
+/* transform فقط وقتی اسکریپت فعال است (بدون JS → هیچ لایه‌ی ترکیبی/جابه‌جایی) */
+html[data-parallax-ready] .parallax-layer {
+  transform: translate3d(0, var(--py, 0px), 0);
+}
+
+/* ── ۴) میکرو-انیمیشن تعامل ────────────────────────────────────────────────
+   این‌ها همان جزئیاتی هستند که سایت را «پولیش‌شده» نشان می‌دهند: عمق فیزیکی
+   دکمه در لحظه‌ی کلیک، حلقه‌ی فوکوس واضح برای کیبورد، و نرمی آیکون‌های جهت‌دار.
+   همه ترنزیشن‌های کوتاه (≤۲۰۰ms) و همه با گارد reduced-motion. */
+
+/* عمق دکمه هنگام کلیک — کاربر حس «فشرده‌شدن» می‌گیرد */
+.btn:not(:disabled):active {
+  transform: translateY(1px);
+}
+/* حلقه‌ی فوکوس سراسری — قبلاً مرورگر پیش‌فرض را می‌گذاشت که با پالت سایت
+   هم‌خوان نبود. فقط برای کیبورد (:focus-visible) تا کلیک ماوس حلقه نسازد. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 0.35rem;
+}
+/* کارت‌های تعاملی: سایه و مرز نرم‌تر در hover (جزئیات ریز، بدون جابه‌جایی زیاد) */
+.hover-lift:active {
+  transform: translateY(-1px);
+}
+/* آیکون‌های «جهت‌دار» (مثل فلش لینک‌های editorial) با hover کمی جابه‌جا می‌شوند */
+.arrow-link .material-symbols,
+.arrow-link svg {
+  transition: transform 0.18s ease;
+}
+.arrow-link:hover .material-symbols,
+.arrow-link:hover svg {
+  transform: translateX(-3px);
+}
+
+/* گارد نهایی motion — هرچه در این بخش اضافه شد، در کاهش-حرکت خاموش می‌شود */
+@media (prefers-reduced-motion: reduce) {
+  .route-enter {
+    animation: none;
+  }
+  .btn:not(:disabled):active,
+  .hover-lift:active {
+    transform: none;
+  }
+  .arrow-link:hover .material-symbols,
+  .arrow-link:hover svg {
+    transform: none;
+  }
+  html[data-parallax-ready] .parallax-layer {
+    transform: none !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+/* ── فهرست مطالب مقاله‌های بلند (نسخه ۳.۳) ────────────────────────────────
+   ریل کنار مقاله و فهرست موبایل حالا ناحیه‌ی اسکرول دارند تا مقاله‌ی ۴۰
+   تیتری هم کامل پوشش داده شود. اسکرول‌بار نازک و هم‌رنگ خطوط مویی سایت است
+   تا فهرست مثل یک ستون حاشیه دیده شود، نه یک پنل جدا. */
+.toc-rail {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+  /* فضای کمی بالای/پایین تا اولین و آخرین آیتم به لبه نچسبند */
+  padding-block: 2px;
+}
+.toc-rail::-webkit-scrollbar {
+  width: 6px;
+}
+.toc-rail::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+.toc-rail::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ── صفحه‌ی زنوکس اکوسیستم (نسخه ۳.۳) ─────────────────────────────────────
+   خط پیشروی «مسیر کار» با اسکرول پر می‌شود.
+   قاعده‌ی مهم: پایه‌ی این کلاس، خطِ کامل و ایستاست. انیمیشن فقط داخل
+   @supports و فقط وقتی کاربر حرکت را کاهش نداده فعال می‌شود؛ یعنی در
+   مرورگرهای قدیمی، با prefers-reduced-motion یا وقتی صفحه با JS رندر نمی‌شود،
+   هیچ خط ناقص/نامرئی‌ای نمی‌ماند. */
+.eco-flow-line {
+  background: var(--brand);
+  transform-origin: top center;
+}
+@keyframes eco-flow-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .eco-flow-line {
+      animation: eco-flow-grow linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 70%;
+    }
+  }
+}
+
+
+/* بهینه‌سازی — واترمارک تزئینی فوتر: متن واقعی در DOM نیست تا
+   رنگ کم‌کنتراست، ممیزی WCAG را fail نکند؛ ظاهر با ::before حفظ می‌شود. */
+.footer-watermark::before {
+  content: attr(data-watermark);
+}
+
+/* نسخه ۳.۳.۱ — نوار بی‌درز لوگوی همکاران. دو گروه یکسان + جابه‌جایی ۵۰٪
+   یعنی پایان گروه اول دقیقاً به شروع گروه دوم می‌رسد. */
+.partner-marquee-track {
+  animation: partner-marquee-scroll 42s linear infinite;
+  will-change: transform;
+}
+.partner-marquee:hover .partner-marquee-track,
+.partner-marquee:focus-within .partner-marquee-track {
+  animation-play-state: paused;
+}
+@keyframes partner-marquee-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .partner-marquee-track { animation: none; }
+}
+.service-disclosure > summary::-webkit-details-marker { display: none; }
+.service-disclosure > summary { list-style: none; }
+
+/* =============================================================================
+   نسخه ۴.۰.۱ — موشن ورودی روی موبایل پخش نمیشود
+   -----------------------------------------------------------------------------
+   گیت inline (INTRO_GATE_SCRIPT) روی عرض < 768px زودتر return میکند و
+   data-intro ست نمیشود؛ این قاعده شبکهی ایمنی است برای HTMLها/نسخههای
+   کششدهای که صفت را ست کردهاند. دلیل: لایهی تمامصفحهی ۱.۶ ثانیهای
+   بزرگترین سهم Speed Index در سنجش موبایل بود.
+   ========================================================================== */
+@media (max-width: 767px) {
+  html[data-intro="on"] .sb-layer {
+    display: none;
+  }
 }

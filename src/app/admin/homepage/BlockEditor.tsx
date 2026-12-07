@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import type { HomeBlock } from "@/lib/settings";
+import { HOME_STAT_TOKENS } from "@/lib/home-stat-tokens";
 import { saveHomepageBlocksAction } from "@/app/actions/admin";
+import FeedbackForm from "@/components/admin/FeedbackForm";
 
 export default function BlockEditor({ initial }: { initial: HomeBlock[] }) {
   const [blocks, setBlocks] = useState<HomeBlock[]>(initial);
@@ -22,7 +24,7 @@ export default function BlockEditor({ initial }: { initial: HomeBlock[] }) {
   const addItem = (blockId: string) =>
     setBlocks((prev) =>
       prev.map((b) =>
-        b.id === blockId ? { ...b, items: [...b.items, { title: "", text: "", icon: "✨" }] } : b,
+        b.id === blockId ? { ...b, items: [...b.items, { title: "", text: "", icon: "" }] } : b,
       ),
     );
 
@@ -48,7 +50,7 @@ export default function BlockEditor({ initial }: { initial: HomeBlock[] }) {
   const removeBlock = (id: string) => setBlocks((prev) => prev.filter((b) => b.id !== id));
 
   return (
-    <form action={saveHomepageBlocksAction} className="space-y-4">
+    <FeedbackForm action={saveHomepageBlocksAction} label="ذخیره صفحه اصلی" className="space-y-4">
       <input type="hidden" name="blocks" value={JSON.stringify(blocks)} />
 
       {blocks
@@ -56,7 +58,7 @@ export default function BlockEditor({ initial }: { initial: HomeBlock[] }) {
         .sort((a, b) => a.order - b.order)
         .map((block) => (
           <section key={block.id} className="glass card space-y-3 p-6">
-            <div className="grid gap-3 md:grid-cols-4">
+            <div className="grid gap-3 @2xl:grid-cols-2 @4xl:grid-cols-4">
               <div>
                 <label className="label">عنوان بخش</label>
                 <input
@@ -65,7 +67,7 @@ export default function BlockEditor({ initial }: { initial: HomeBlock[] }) {
                   onChange={(e) => patch(block.id, { title: e.target.value })}
                 />
               </div>
-              <div className="md:col-span-2">
+              <div className="@4xl:col-span-2">
                 <label className="label">زیرعنوان</label>
                 <input
                   className="input"
@@ -114,16 +116,40 @@ export default function BlockEditor({ initial }: { initial: HomeBlock[] }) {
               </select>
             </div>
 
+            {block.type === "stats" && (
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--brand-soft)] p-3 text-[11px] leading-6">
+                <p className="font-bold text-[var(--text-primary)]">آمار واقعی از دیتابیس:</p>
+                <p className="mt-1 text-[var(--text-secondary)]">
+                  توکن را در «عنوان» یا «متن» آیتم بنویسید؛ سرور عدد واقعی همان سرور را جایگزین می‌کند. برای نمایش کاملاً
+                  واقعی هیچ عددی کنار توکن نگذارید (آفست دستی فقط برای سازگاری با محتوای قبلی پذیرفته می‌شود):
+                </p>
+                <ul className="mt-1.5 space-y-1">
+                  {HOME_STAT_TOKENS.map((t) => (
+                    <li key={t.token} dir="ltr" className="font-mono">
+                      <code className="rounded bg-[var(--surface-2)] px-1.5 py-0.5 font-mono">{"{{"}{t.token}{"}}"}</code>
+                      <span className="ms-2 font-sans" dir="rtl">{t.label}</span>
+                      <span className="ms-2 font-sans text-[var(--text-tertiary)]" dir="rtl">مثلاً: «{t.example}»</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1.5 text-[var(--text-tertiary)]">
+                  اعداد با ارقام فارسی و انیمیشن شمارش نمایش داده می‌شوند و بعد از هر تغییر در دیتابیس (تا حداکثر یک ساعت،
+                  یا بلافاصله بعد از ذخیره در پنل) به‌روز می‌شوند.
+                </p>
+              </div>
+ )}
+
             {block.type !== "featured" && (
               <div className="space-y-2">
-                <p className="text-xs font-bold text-slate-700">آیتم‌ها</p>
+                <p className="text-xs font-bold text-[var(--text-primary)]">آیتم‌ها</p>
                 {block.items.map((item, i) => (
-                  <div key={i} className="grid gap-2 md:grid-cols-[80px_1fr_2fr_70px]">
+                  <div key={i} className="grid gap-2 @4xl:grid-cols-[80px_1fr_2fr_70px]">
                     <input
                       className="input"
                       value={item.icon ?? ""}
                       onChange={(e) => patchItem(block.id, i, { icon: e.target.value })}
-                      placeholder="آیکن"
+                      placeholder="rocket_launch"
+                      title="نام آیکون از fonts.google.com/icons — مثلا rocket_launch"
                     />
                     <input
                       className="input"
@@ -162,6 +188,6 @@ export default function BlockEditor({ initial }: { initial: HomeBlock[] }) {
           ذخیره صفحه اصلی
         </button>
       </div>
-    </form>
+    </FeedbackForm>
   );
 }

@@ -1,37 +1,7 @@
-const RESEND_API_KEY = process.env.RESEND_API_KEY;
-const MAIL_FROM = process.env.MAIL_FROM ?? "noreply@zenoxweb.ir";
-
-export async function sendEmail(params: {
-  to: string;
-  subject: string;
-  html: string;
-}): Promise<boolean> {
-  if (!RESEND_API_KEY) {
-    console.log(`[DEV-EMAIL] To: ${params.to}\nSubject: ${params.subject}\n${params.html}`);
-    return true;
-  }
-
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${RESEND_API_KEY}`,
-      },
-      body: JSON.stringify({
-        from: MAIL_FROM,
-        to: params.to,
-        subject: params.subject,
-        html: params.html,
-      }),
-    });
-    return res.ok;
-  } catch (error) {
-    console.error("Email send failed", error);
-    return false;
-  }
-}
-
+/**
+ * قالب پایه‌ی HTML برای همه‌ی ایمیل‌های سایت (کد تایید، سفارش، تیکت پشتیبانی).
+ * ارسال واقعی از طریق src/lib/notifications/providers/smtp.ts (nodemailer) انجام می‌شود.
+ */
 export function htmlTemplate(body: string): string {
   return `<!DOCTYPE html>
 <html dir="rtl" lang="fa">

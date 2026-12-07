@@ -1,0 +1,36 @@
+# ---------------------------------------------------------------------------
+# .gitignore — هرگز رازها، خروجی بیلد و داده‌ی کاربران وارد تاریخچه نشوند.
+#
+# مهم: `.env` (و هر نسخه‌ی پشتیبان آن) شامل AUTH_SECRET، رمز دیتابیس، کلید
+# گوگل و توکن درگاه/پیامک است. فقط `.env.example` با جای‌نگهدار باید commit شود.
+# ---------------------------------------------------------------------------
+
+.env
+.env.*
+!.env.example
+
+# وابستگی‌ها و خروجی ساخت
+node_modules/
+.next/
+out/
+build/
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+
+# داده‌ی کاربران و بک‌آپ‌ها
+public/uploads/
+private/deliverables/
+backups/
+release/
+
+# لاگ‌ها و فایل‌های موقت
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# کش ابزارها
+.eslintcache
+__pycache__/
+*.pyc
+.freebuff/

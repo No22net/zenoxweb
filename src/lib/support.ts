@@ -1,9 +1,65 @@
-import { desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { supportTickets, ticketReplies, users, siteSettings } from "@/db/schema";
+import { notificationLogs, supportTickets, ticketReplies, users, siteSettings } from "@/db/schema";
 import { newId } from "@/lib/auth";
-import { sendEmail, htmlTemplate } from "@/lib/email";
+import { notifyAdminsInBackground } from "@/lib/realtime";
+import { htmlTemplate } from "@/lib/email";
+import { getEmailProvider, getSmsProviderFor } from "@/lib/notifications/registry";
 import { SETTINGS_ID } from "@/lib/settings";
+import { claimTaskForSupportRef, completeTaskForSupportRef, createTaskFromTicket } from "@/lib/tasks";
+import { auditLogInBackground } from "@/lib/audit";
+
+async function sendTicketEmail(params: { to: string; subject: string; html: string; event: string }) {
+  const provider = await getEmailProvider();
+  if (!provider) {
+    console.log(`[DEV-EMAIL] (${params.event}) ${params.to}: ${params.subject}`);
+    return;
+  }
+  const result = await provider.send({ to: params.to, subject: params.subject, html: params.html });
+  await db.insert(notificationLogs).values({
+    id: newId(),
+    channel: "EMAIL",
+    provider: provider.key,
+    event: params.event,
+    recipient: params.to,
+    subject: params.subject,
+    body: params.html,
+    status: result.success ? "SENT" : "FAILED",
+    errorMessage: result.error,
+    attempts: 1,
+    sentAt: result.success ? new Date() : undefined,
+  });
+}
+
+/**
+ * پیامک کوتاه اطلاع‌رسانی به مشتری وقتی تیم پشتیبانی به تیکتش پاسخ می‌دهد.
+ * کنار sendTicketEmail (نه به‌جای آن) اجرا می‌شود چون بعضی مشتری‌ها ایمیل را
+ * دیر می‌بینند ولی پیامک بلافاصله می‌رسد. اگر هیچ Provider پیامکی پیکربندی
+ * نشده باشد، بی‌سروصدا رد می‌شویم (نه throw) — دقیقاً مثل رفتار ایمیل بالا.
+ */
+async function sendTicketReplySms(params: { to: string; ticketShortId: string; subject: string }) {
+  // پاسخ تیکت یک اطلاع‌رسانی سفارش/خدمات‌مشتری است (نه تبلیغاتی، نه OTP)،
+  // پس از همان خط اختصاصی «اطلاع‌رسانی سفارش» استفاده می‌کند.
+  const provider = await getSmsProviderFor("ORDER");
+  if (!provider) {
+    console.log(`[DEV-SMS] (SUPPORT_TICKET_REPLY_SMS) ${params.to}: پاسخ تیکت #${params.ticketShortId}`);
+    return;
+  }
+  const text = `پاسخ جدید برای تیکت #${params.ticketShortId} («${params.subject}») ثبت شد. برای مشاهده به پنل کاربری مراجعه کنید.`;
+  const result = await provider.send({ to: params.to, text });
+  await db.insert(notificationLogs).values({
+    id: newId(),
+    channel: "SMS",
+    provider: provider.key,
+    event: "SUPPORT_TICKET_REPLY_SMS",
+    recipient: params.to,
+    body: text,
+    status: result.success ? "SENT" : "FAILED",
+    errorMessage: result.error,
+    attempts: 1,
+    sentAt: result.success ? new Date() : undefined,
+  });
+}
 
 export type TicketStatus = "OPEN" | "ANSWERED" | "CLOSED";
 export type TicketPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
@@ -38,13 +94,38 @@ export async function createTicket(params: {
     priority: params.priority || "NORMAL",
   });
 
+  // اعلان زنده‌ی ادمین‌ها — تیکت جدید همیشه برای تیم پشتیبانی مهم است.
+  notifyAdminsInBackground({
+    type: "new_ticket",
+    title: `تیکت جدید: ${params.subject}`,
+    body: params.message.slice(0, 140),
+    link: `/admin/support`,
+    refType: "ticket",
+    refId: ticketId,
+  });
+
+  // اتوماسیون پشتیبانی ↔ تسک‌ها (نسخه ۲.۰.۳): تیکت جدید بلافاصله در «تسک‌های
+  // جدید» ظاهر می‌شود؛ شناسه‌ی مشتری هم برای پروفایل CRM لازم است.
+  void (async () => {
+    try {
+      const [customer] = await db.select({ name: users.name }).from(users).where(eq(users.id, params.customerId)).limit(1);
+      await createTaskFromTicket({
+        ticketId,
+        customerName: customer?.name ?? "مشتری",
+        subject: params.subject,
+        priority: params.priority || "NORMAL",
+      });
+    } catch (error) {
+      console.error("[support-tasks] ticket task creation failed", error);
+    }
+  })();
+
   const [user, settings] = await Promise.all([
     db.select().from(users).where(eq(users.id, params.customerId)).limit(1),
     db.select().from(siteSettings).where(eq(siteSettings.id, SETTINGS_ID)).limit(1),
   ]);
 
   if (user[0] && settings[0]) {
-    const template = settings[0].supportEmailTemplate;
     const html = htmlTemplate(`
       <div class="header"><h1>درخواست پشتیبانی شما ثبت شد</h1></div>
       <p>سلام <strong>${user[0].name}</strong>،</p>
@@ -59,10 +140,11 @@ export async function createTicket(params: {
       <a href="${process.env.NEXT_PUBLIC_SITE_URL || "https://zenoxweb.ir"}/account/tickets/${ticketId}" class="btn">مشاهده تیکت</a>
     `);
 
-    await sendEmail({
+    await sendTicketEmail({
       to: user[0].email,
       subject: `تیکت پشتیبانی #${ticketId.slice(0, 8)} - ${params.subject}`,
       html,
+      event: "SUPPORT_TICKET_CREATED",
     });
   }
 
@@ -75,6 +157,15 @@ export async function replyToTicket(params: {
   message: string;
   isStaff: boolean;
 }): Promise<string> {
+  // تیکتی که با دکمه‌ی «پایان تیکت» بسته شده، برای همیشه بسته است — نه
+  // مشتری و نه تیم پشتیبانی نمی‌توانند دوباره در آن پیام بدهند. این چک باید
+  // همین‌جا (در هسته‌ی منطق) باشد، نه فقط در UI، وگرنه با فراخوانی مستقیم
+  // server action می‌شد این محدودیت را دور زد.
+  const [existing] = await db.select().from(supportTickets).where(eq(supportTickets.id, params.ticketId)).limit(1);
+  if (existing?.status === "CLOSED") {
+    throw new Error("این تیکت برای همیشه بسته شده و امکان ارسال پیام جدید در آن وجود ندارد.");
+  }
+
   const replyId = newId();
   await db.insert(ticketReplies).values({
     id: replyId,
@@ -92,10 +183,25 @@ export async function replyToTicket(params: {
     })
     .where(eq(supportTickets.id, params.ticketId));
 
-  const [ticket, sender, settings] = await Promise.all([
+  // اتوماسیون: اولین پاسخ کارشناس، تسکِ تیکت را برای همان کارشناس شروع می‌کند.
+  if (params.isStaff) {
+    void claimTaskForSupportRef({ supportRef: params.ticketId, actorId: params.senderId });
+  }
+
+  // اعلان زنده‌ی پاسخ جدید تیکت — برای همه‌ی ادمین‌ها (چه پاسخ مشتری باشد چه
+  // همکار دیگری؛ ادمینی که تیکت را پیگیری می‌کند باید فوری بداند).
+  notifyAdminsInBackground({
+    type: "new_ticket_message",
+    title: params.isStaff ? "پاسخ پشتیبانی روی تیکت ثبت شد" : "پیام جدید مشتری روی تیکت",
+    body: params.message.slice(0, 140),
+    link: `/admin/support`,
+    refType: "ticket",
+    refId: params.ticketId,
+  });
+
+  const [ticket, sender] = await Promise.all([
     db.select().from(supportTickets).where(eq(supportTickets.id, params.ticketId)).limit(1),
     db.select().from(users).where(eq(users.id, params.senderId)).limit(1),
-    db.select().from(siteSettings).where(eq(siteSettings.id, SETTINGS_ID)).limit(1),
   ]);
 
   if (ticket[0]) {
@@ -116,11 +222,26 @@ export async function replyToTicket(params: {
           <a href="${process.env.NEXT_PUBLIC_SITE_URL || "https://zenoxweb.ir"}/account/tickets/${params.ticketId}" class="btn">مشاهده تیکت</a>
         `);
 
-        await sendEmail({
+        await sendTicketEmail({
           to: recipient[0].email,
           subject: `پاسخ جدید: تیکت #${params.ticketId.slice(0, 8)} - ${ticket[0].subject}`,
           html,
+          event: "SUPPORT_TICKET_REPLY",
         });
+
+        // پیامک کوتاه هم علاوه بر ایمیل بالا ارسال می‌شود (نه به‌جایش) — مطابق
+        // توضیح sendTicketReplySms، چون بعضی مشتری‌ها ایمیل را دیر می‌بینند.
+        // isStaff بالا تضمین کرده این فقط وقتی است که پاسخ از طرف تیم
+        // پشتیبانی برای مشتری است، نه برعکس.
+        // نسخه ۳.۶ — کاربر گوگل ممکن است هنوز شماره نداشته باشد؛ بدون شماره
+        // پیامک ارسال نمی‌شود (ایمیل بالا مستقلاً رفته است).
+        if (recipient[0].phone) {
+          await sendTicketReplySms({
+            to: recipient[0].phone,
+            ticketShortId: params.ticketId.slice(0, 8),
+            subject: ticket[0].subject,
+          });
+        }
       }
     }
   }
@@ -128,7 +249,7 @@ export async function replyToTicket(params: {
   return replyId;
 }
 
-export async function getTicket(ticketId: string, userId?: string) {
+export async function getTicket(ticketId: string, userId?: string, isStaff = false) {
   const ticket = await db
     .select()
     .from(supportTickets)
@@ -136,7 +257,11 @@ export async function getTicket(ticketId: string, userId?: string) {
     .limit(1);
 
   if (!ticket[0]) return null;
-  if (userId && ticket[0].customerId !== userId) return null;
+  // فقط برای کاربر عادی (غیر staff) مالکیت را چک می‌کنیم؛ اعضای تیم پشتیبانی
+  // باید بتوانند تیکت هر مشتری را ببینند. قبلاً این چک برای همه (از جمله
+  // staff) اجرا می‌شد که باعث می‌شد پنل ادمین هرگز نتواند تیکت مشتریان را باز
+  // کند (چون customerId هرگز برابر آیدی کارمند نیست).
+  if (!isStaff && userId && ticket[0].customerId !== userId) return null;
 
   const [customer, replies] = await Promise.all([
     db.select().from(users).where(eq(users.id, ticket[0].customerId)).limit(1),
@@ -174,9 +299,125 @@ export async function getAllTickets() {
   return rows.map((r) => ({ ...r.ticket, customerName: r.customer.name, customerEmail: r.customer.email }));
 }
 
-export async function updateTicketStatus(ticketId: string, status: TicketStatus) {
+/* ------------------------- اینباکس تیکت‌های پنل پشتیبانی ------------------------- */
+
+export type TicketInboxFilters = {
+  /** OPEN | ANSWERED | CLOSED — بدون مقدار یعنی همه */
+  status?: string;
+  /** LOW | NORMAL | HIGH | URGENT — بدون مقدار یعنی همه */
+  priority?: string;
+  /** جستجو در موضوع تیکت و نام مشتری */
+  q?: string;
+  /** newest (پیش‌فرض) | oldest | priority */
+  sort?: string;
+};
+
+const VALID_STATUSES = new Set(["OPEN", "ANSWERED", "CLOSED"]);
+const VALID_PRIORITIES = new Set(["LOW", "NORMAL", "HIGH", "URGENT"]);
+
+export type TicketInboxRow = {
+  id: string;
+  subject: string;
+  status: string;
+  priority: string;
+  createdAt: Date;
+  updatedAt: Date;
+  customerName: string;
+  customerEmail: string;
+  replyCount: number;
+  lastReplyAt: Date | null;
+};
+
+/**
+ * لیست تیکت‌ها با فیلتر/جستجو/مرتب‌سازی — منبع تغذیه‌ی اینباکس /support/tickets.
+ * برخلاف getAllTickets (که همه‌چیز را می‌خواند) این تابع فیلترها را داخل SQL
+ * اعمال می‌کند و شمارش پاسخ‌ها را هم می‌آورد تا UI ردیف‌ها غنی باشد.
+ */
+export async function listSupportTickets(filters: TicketInboxFilters): Promise<TicketInboxRow[]> {
+  const conds = [];
+  if (filters.status && VALID_STATUSES.has(filters.status)) {
+    conds.push(eq(supportTickets.status, filters.status));
+  }
+  if (filters.priority && VALID_PRIORITIES.has(filters.priority)) {
+    conds.push(eq(supportTickets.priority, filters.priority));
+  }
+  const q = (filters.q ?? "").trim();
+  if (q.length > 0) {
+    conds.push(or(ilike(supportTickets.subject, `%${q}%`), ilike(users.name, `%${q}%`))!);
+  }
+  const where = conds.length > 0 ? and(...conds) : undefined;
+
+  const priorityOrder = sql`case ${supportTickets.priority}
+    when 'URGENT' then 4 when 'HIGH' then 3 when 'NORMAL' then 2 else 1 end`;
+  const order =
+    filters.sort === "oldest"
+      ? [sql`${supportTickets.createdAt} asc`]
+      : filters.sort === "priority"
+        ? [sql`${priorityOrder} desc`, sql`${supportTickets.updatedAt} desc`]
+        : [sql`${supportTickets.updatedAt} desc`];
+
+  const rows = await db
+    .select({
+      ticket: supportTickets,
+      customerName: users.name,
+      customerEmail: users.email,
+      replyCount: count(ticketReplies.id),
+      lastReplyAt: sql<Date | null>`max(${ticketReplies.createdAt})`,
+    })
+    .from(supportTickets)
+    .innerJoin(users, eq(supportTickets.customerId, users.id))
+    .leftJoin(ticketReplies, eq(ticketReplies.ticketId, supportTickets.id))
+    .where(where)
+    .groupBy(supportTickets.id, users.id)
+    .orderBy(...order)
+    .limit(300);
+
+  return rows.map((r) => ({
+    id: r.ticket.id,
+    subject: r.ticket.subject,
+    status: r.ticket.status,
+    priority: r.ticket.priority,
+    createdAt: r.ticket.createdAt,
+    updatedAt: r.ticket.updatedAt,
+    customerName: r.customerName,
+    customerEmail: r.customerEmail,
+    replyCount: r.replyCount,
+    lastReplyAt: r.lastReplyAt,
+  }));
+}
+
+/** شمارشگر نوار فیلتر: تعداد تیکت به تفکیک وضعیت (بدون توجه به فیلتر فعلی). */
+export async function getTicketStatusCounts(): Promise<Record<string, number>> {
+  const rows = await db
+    .select({ status: supportTickets.status, n: count() })
+    .from(supportTickets)
+    .groupBy(supportTickets.status);
+  const out: Record<string, number> = { OPEN: 0, ANSWERED: 0, CLOSED: 0 };
+  for (const r of rows) out[r.status] = r.n;
+  return out;
+}
+
+/**
+ * پایان دائمی یک تیکت — جایگزین updateTicketStatus قبلی (که یک select با
+ * وضعیت‌های قابل‌تغییر بود). این عملیات یک‌طرفه است: پس از این، status
+ * همیشه CLOSED می‌ماند و replyToTicket دیگر اجازه‌ی پیام جدید نمی‌دهد. هم
+ * تیم پشتیبانی (staff) و هم خودِ مشتریِ صاحب تیکت می‌توانند این دکمه را
+ * بزنند؛ closedByName برای شفافیت در تاریخچه ثبت می‌شود.
+ */
+export async function closeTicketPermanently(ticketId: string, closedByName: string, closedById?: string): Promise<void> {
   await db
     .update(supportTickets)
-    .set({ status, updatedAt: new Date() })
+    .set({ status: "CLOSED", closedAt: new Date(), closedByName, updatedAt: new Date() })
     .where(eq(supportTickets.id, ticketId));
+
+  // اتوماسیون: بستن تیکت، تسکِ متناظرش را در ستون «انجام شد» می‌گذارد + لاگ.
+  void completeTaskForSupportRef({ supportRef: ticketId });
+  auditLogInBackground({
+    actorId: closedById ?? null,
+    actorName: closedByName,
+    action: "TICKET_CLOSED",
+    entityType: "ticket",
+    entityId: ticketId,
+    details: { label: "بستن تیکت" },
+  });
 }

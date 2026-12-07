@@ -1,146 +1,137 @@
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
+import { redirect } from "next/navigation";
+import { desc } from "drizzle-orm";
 import { db } from "@/db";
-import { categories, templateCategories, templates } from "@/db/schema";
-import { deleteTemplateAction, saveTemplateAction } from "@/app/actions/admin";
-import { toman } from "@/lib/format";
+import { portfolioItems } from "@/db/schema";
+import { deletePortfolioAction } from "@/app/actions/portfolio";
+import { getCurrentUser } from "@/lib/auth";
+import { hasAdminPermission } from "@/lib/permissions";
+import { faDate, helperNow, isSupportActive } from "@/lib/format";
+import { PORTFOLIO_KIND_LABELS, type PortfolioKind } from "@/lib/portfolio-kinds";
+import { getSettings } from "@/lib/settings";
+import {
+  parsePortfolioCategories,
+} from "@/lib/portfolio-taxonomy";
+import FeedbackForm from "@/components/admin/FeedbackForm";
+import PortfolioForm from "@/components/admin/PortfolioForm";
 
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{ edit?: string }>;
 
-export default async function AdminTemplatesPage({ searchParams }: { searchParams: SearchParams }) {
+/**
+ * مدیریت نمونه‌کارها — سورس صفحه‌ی /ideas و هیروی چرخان صفحه اصلی.
+ * شامل همه‌ی انواع خدمت: وب‌سایت، ربات تلگرامی، لوگو، بنر، ارتقا، اتوماسیون.
+ */
+export default async function AdminPortfolioPage({ searchParams }: { searchParams: SearchParams }) {
+  const me = await getCurrentUser();
+  if (!me || !hasAdminPermission(me, "templates")) redirect("/admin");
   const { edit } = await searchParams;
-  const [rows, cats] = await Promise.all([
-    db.select().from(templates).orderBy(desc(templates.createdAt)),
-    db.select().from(categories).orderBy(categories.sortOrder),
-  ]);
+  // مسیر قدیمی ?edit= برای بوکمارک‌ها حفظ می‌شود، اما ویرایش فقط در صفحه‌ی
+  // اختصاصی خودش انجام می‌شود تا ساخت و ویرایش قاطی نشوند.
+  if (edit) redirect(`/admin/templates/${encodeURIComponent(edit)}/edit`);
+  const rows = await db.select().from(portfolioItems).orderBy(portfolioItems.sortOrder, desc(portfolioItems.createdAt));
+  // برای ستون وضعیت پشتیبانی جدول — از helper تاریخ (قاعده‌ی purity رندر)
+  const now = helperNow();
 
-  const editing = edit ? rows.find((r) => r.id === edit) ?? null : null;
-  const editingCats = editing
-    ? (await db.select().from(templateCategories).where(eq(templateCategories.templateId, editing.id))).map(
-        (r) => r.categoryId,
-      )
-    : [];
+  // دسته‌بندی‌ها و قواعد تگ از پنل سئو می‌آیند. تگ خودکار در لحظه ساخته
+  // می‌شود؛ پس اگر مالک قاعده را عوض کند، همه‌ی نمونه‌کارهای قبلی هم تگ تازه
+  // می‌گیرند و نیازی به ذخیره‌ی دوباره‌ی هر آیتم نیست.
+  const settings = await getSettings().catch(() => null);
+  const categories = parsePortfolioCategories(settings?.portfolioCategories).filter(
+    (category) => category.enabled,
+  );
+  const categoryById = new Map(categories.map((category) => [category.id, category.name]));
 
   return (
     <div className="space-y-4">
       <div className="glass card flex items-center justify-between p-6">
-        <h1 className="text-xl font-black text-slate-900">مدیریت نمونه‌کارها</h1>
-        {editing && (
-          <Link href="/admin/templates" className="btn btn-ghost">
-            + قالب جدید
-          </Link>
-        )}
+        <h1 className="text-xl font-black text-[var(--text-primary)]">مدیریت نمونه‌کارها</h1>
+        <Link href="/ideas" className="btn btn-ghost" target="_blank" rel="noreferrer">
+          مشاهده صفحه‌ی عمومی
+        </Link>
       </div>
 
       <section className="glass card p-6">
-        <h2 className="mb-4 text-sm font-bold text-slate-800">
-          {editing ? `ویرایش: ${editing.title}` : "افزودن قالب جدید"}
-        </h2>
-        <form action={saveTemplateAction} className="grid gap-4 md:grid-cols-2">
-          <input type="hidden" name="id" value={editing?.id ?? ""} />
-          <div>
-            <label className="label">عنوان</label>
-            <input name="title" className="input" defaultValue={editing?.title ?? ""} required />
-          </div>
-          <div>
-            <label className="label">اسلاگ (انگلیسی)</label>
-            <input name="slug" className="input" defaultValue={editing?.slug ?? ""} placeholder="neon-shop" />
-          </div>
-          <div className="md:col-span-2">
-            <label className="label">توضیحات</label>
-            <textarea name="description" className="input min-h-24" defaultValue={editing?.description ?? ""} />
-          </div>
-          <div>
-            <label className="label">قیمت پایه (تومان)</label>
-            <input name="basePrice" className="input" inputMode="numeric" defaultValue={editing?.basePrice ?? 0} />
-          </div>
-          <div>
-            <label className="label">لینک دمو</label>
-            <input name="demoUrl" className="input" defaultValue={editing?.demoUrl ?? ""} />
-          </div>
-          <div>
-            <label className="label">تصویر کاور (URL یا linear-gradient)</label>
-            <input name="coverImage" className="input" defaultValue={editing?.coverImage ?? ""} />
-          </div>
-          <div>
-            <label className="label">گالری تصاویر (هر خط یک URL)</label>
-            <textarea name="images" className="input min-h-20" defaultValue={(editing?.images ?? []).join("\n")} />
-          </div>
-          <div>
-            <label className="label">امکانات (هر خط یک مورد)</label>
-            <textarea name="features" className="input min-h-24" defaultValue={(editing?.features ?? []).join("\n")} />
-          </div>
-          <div>
-            <label className="label">تکنولوژی‌ها (هر خط یک مورد)</label>
-            <textarea name="techStack" className="input min-h-24" defaultValue={(editing?.techStack ?? []).join("\n")} />
-          </div>
-          <div className="md:col-span-2">
-            <label className="label">دسته‌بندی‌ها</label>
-            <div className="flex flex-wrap gap-3">
-              {cats.map((c) => (
-                <label key={c.id} className="glass-soft flex items-center gap-2 rounded-xl px-3 py-2 text-xs">
-                  <input
-                    type="checkbox"
-                    name="categoryIds"
-                    value={c.id}
-                    defaultChecked={editingCats.includes(c.id)}
-                  />
-                  {c.name}
-                </label>
-              ))}
-            </div>
-          </div>
-          <div className="flex gap-4">
-            <label className="flex items-center gap-2 text-xs">
-              <input type="checkbox" name="isActive" defaultChecked={editing ? editing.isActive : true} /> فعال
-            </label>
-            <label className="flex items-center gap-2 text-xs">
-              <input type="checkbox" name="isFeatured" defaultChecked={editing?.isFeatured ?? false} /> نمایش در
-              نمونه‌کارهای برتر
-            </label>
-          </div>
-          <div className="md:col-span-2">
-            <button type="submit" className="btn btn-primary">
-              {editing ? "ذخیره تغییرات" : "افزودن قالب"}
-            </button>
-          </div>
-        </form>
+        <h2 className="mb-4 text-sm font-bold text-[var(--text-primary)]">افزودن نمونه‌کار جدید</h2>
+        <PortfolioForm editing={null} categories={categories} autoTags={[]} editingCategory={null} />
       </section>
 
+
+
       <section className="glass card overflow-x-auto p-6">
-        <table className="data w-full min-w-[620px]">
+        <table className="data w-full min-w-[780px] table-cards">
           <thead>
             <tr>
               <th>عنوان</th>
+              <th>نوع</th>
               <th>اسلاگ</th>
-              <th>قیمت پایه</th>
+              <th>گارانتی</th>
               <th>وضعیت</th>
+              <th>بخش</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
             {rows.map((t) => (
               <tr key={t.id}>
-                <td className="font-bold text-slate-800">{t.title}</td>
-                <td className="text-slate-500">{t.slug}</td>
-                <td>{toman(t.basePrice)}</td>
-                <td>
-                  <span className={`rounded-full px-2 py-1 text-[11px] ${t.isActive ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"}`}>
-                    {t.isActive ? "فعال" : "غیرفعال"}
+                <td className="font-bold text-[var(--text-primary)]" data-label="عنوان">{t.title}</td>
+                <td data-label="نوع">
+                  {PORTFOLIO_KIND_LABELS[t.kind as PortfolioKind] ?? t.kind}
+                  {categoryById.get(t.categoryId) ? (
+                    <span className="block text-[10px] text-[var(--text-tertiary)]">
+                      {categoryById.get(t.categoryId)}
+                    </span>
+                  ) : null}
+                </td>
+                <td className="text-[var(--text-tertiary)]" data-label="اسلاگ">{t.slug}</td>
+                <td className="whitespace-nowrap text-[11px]" data-label="گارانتی">
+                  {/* نسخه ۲.۵ — سه وضعیت صریح گارانتی (خالی دیگر «فعال» نیست) */}
+                  {!t.supportEndDate ? (
+                    <span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[var(--text-tertiary)]">ثبت نشده</span>
+                  ) : !isSupportActive(t.supportEndDate, now) ? (
+                    <span className="rounded-full bg-rose-100 px-2 py-0.5 font-bold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
+                      تمام شده ({faDate(t.supportEndDate)})
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                      فعال تا {faDate(t.supportEndDate)}
+                    </span>
+                  )}
+                </td>
+                <td data-label="وضعیت">
+                  <span
+                    className={`rounded-full px-2 py-1 text-[11px] ${t.isPublished ? "bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-[var(--surface-2)] text-[var(--text-secondary)]"}`}
+                  >
+                    {t.isPublished ? "منتشرشده" : "پیش‌نویس"}
                   </span>
                 </td>
+                <td data-label="بخش">
+                  {/* نسخه ۲.۹.۱ — دو فلگ انحصاری جدا هستند (platform و ecosystem) و هر دو حالا
+                      با نام «زنوکس اکوسیستم» دیده می‌شوند؛ برای اینکه مالک قاطی نکند، به
+                      محل نمایششان اشاره شده است. */}
+                  {t.platform ? (
+                    <span className="rounded-full bg-indigo-100 px-2 py-1 text-[11px] font-bold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+                      زنوکس اکوسیستم — ابزارها
+                    </span>
+                  ) : t.ecosystem ? (
+                    <span className="rounded-full bg-teal-100 px-2 py-1 text-[11px] font-bold text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
+                      زنوکس اکوسیستم — سایت‌های عضو
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-[var(--surface-2)] px-2 py-1 text-[11px] text-[var(--text-secondary)]">عمومی</span>
+                  )}
+                </td>
                 <td className="flex gap-2">
-                  <Link href={`/admin/templates?edit=${t.id}`} className="text-xs font-bold text-indigo-700">
+                  <Link href={`/admin/templates/${t.id}/edit`} className="text-xs font-bold text-[var(--brand)]">
                     ویرایش
                   </Link>
-                  <form action={deleteTemplateAction}>
+                  <FeedbackForm action={deletePortfolioAction} label="حذف نمونه‌کار" quiet>
                     <input type="hidden" name="id" value={t.id} />
                     <button type="submit" className="text-xs font-bold text-rose-600">
                       حذف
                     </button>
-                  </form>
+                  </FeedbackForm>
                 </td>
               </tr>
             ))}
